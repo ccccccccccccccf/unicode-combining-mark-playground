@@ -1,0 +1,734 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Unicode Combining Marks — geometry atlas</title>
+<style>
+  :root{
+    --bg:#f6f7f9; --panel:#ffffff; --line:#e2e5ea; --ink:#1a202c; --muted:#6b7280;
+    --accent:#2b6cb0; --accent-soft:#e8f0fa; --warn:#b45309;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);
+       font:14px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",sans-serif}
+  header{padding:20px 24px 14px;background:var(--panel);border-bottom:1px solid var(--line);
+         position:sticky;top:0;z-index:20}
+  h1{margin:0 0 4px;font-size:17px;font-weight:650;letter-spacing:-.01em}
+  .pagenav{display:inline-flex;gap:4px;align-items:center;vertical-align:middle}
+  .pagenav a{font:inherit;font-size:11.5px;text-decoration:none;color:var(--muted);
+      padding:4px 9px;border:1px solid var(--line);border-radius:7px;background:#fff;white-space:nowrap}
+  .pagenav a:hover{border-color:var(--accent);color:var(--accent)}
+  .pagenav a.on{background:var(--accent);border-color:var(--accent);color:#fff}
+  .sub{color:var(--muted);font-size:12.5px}
+  .stats{display:flex;gap:18px;margin-top:10px;flex-wrap:wrap}
+  .stat b{display:block;font-size:16px;font-variant-numeric:tabular-nums}
+  .stat span{color:var(--muted);font-size:11px;text-transform:uppercase;letter-spacing:.04em}
+  .controls{display:flex;gap:10px;margin-top:14px;flex-wrap:wrap;align-items:center}
+  input[type=search],select{font:inherit;font-size:13px;padding:6px 9px;border:1px solid var(--line);
+      border-radius:7px;background:#fff;color:var(--ink);outline:none}
+  input[type=search]{width:230px}
+  input[type=search]:focus,select:focus{border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-soft)}
+  label.chk{display:flex;align-items:center;gap:6px;font-size:13px;color:var(--muted);cursor:pointer}
+  main{padding:18px 24px 80px}
+  .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(132px,1fr));gap:10px}
+  .card{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:8px 8px 7px;
+        cursor:pointer;transition:border-color .12s,box-shadow .12s}
+  .card:hover{border-color:var(--accent);box-shadow:0 2px 10px rgba(43,108,176,.12)}
+  .card svg{display:block;width:100%;height:88px}
+  .cap{font-size:10.5px;color:var(--muted);display:flex;justify-content:space-between;
+       gap:4px;margin-top:3px;font-variant-numeric:tabular-nums}
+  .cap .nm{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--ink);font-size:11px}
+  .tag{font-size:9px;padding:0 4px;border-radius:3px;line-height:14px}
+  .t-overlay{background:#e8f0fa;color:#2b6cb0}
+  .t-spacing{background:#fdf0e3;color:var(--warn)}
+  .more{display:block;margin:22px auto 0;padding:9px 22px;font:inherit;font-size:13px;
+        border:1px solid var(--line);background:#fff;border-radius:8px;cursor:pointer;color:var(--ink)}
+  .more:hover{border-color:var(--accent);color:var(--accent)}
+  /* detail */
+  .scrim{position:fixed;inset:0;background:rgba(20,25,35,.34);display:none;z-index:50;
+         align-items:center;justify-content:center;padding:24px}
+  .scrim.on{display:flex}
+  .modal{background:var(--panel);border-radius:14px;width:min(720px,100%);max-height:90vh;
+         overflow:auto;box-shadow:0 18px 50px rgba(0,0,0,.24)}
+  .mscroll{position:sticky;bottom:0;background:linear-gradient(transparent,var(--panel) 55%);
+           text-align:center;color:var(--muted);font-size:11px;padding:12px 0 6px;pointer-events:none}
+  .mhead{display:flex;justify-content:space-between;align-items:flex-start;padding:16px 18px;
+         border-bottom:1px solid var(--line);position:sticky;top:0;background:var(--panel)}
+  .mhead h2{margin:0;font-size:15px;font-weight:620}
+  .cp{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;color:var(--accent);font-size:13px}
+  .close{border:0;background:none;font-size:20px;line-height:1;cursor:pointer;color:var(--muted);padding:2px 6px}
+  .mbody{padding:16px 18px;display:grid;grid-template-columns:1fr 1fr;gap:16px}
+  .big{background:#fbfcfd;border:1px solid var(--line);border-radius:10px;padding:8px}
+  .big svg{width:100%;height:190px;display:block}
+  .native{font-size:84px;line-height:1.25;text-align:center;padding:14px 0;
+          background:#fbfcfd;border:1px solid var(--line);border-radius:10px;min-height:110px}
+  .native small{display:block;font-size:11px;color:var(--muted);margin-top:4px;letter-spacing:0}
+  .textrow{display:flex;gap:8px;margin-top:10px}
+  .textrow input{flex:1;min-width:0;font-size:20px;padding:8px 10px;border:1px solid var(--line);
+      border-radius:8px;background:#fff;color:var(--ink);outline:none;font-family:inherit}
+  .textrow input:focus{border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-soft)}
+  .textrow button{border:1px solid var(--line);background:#fff;border-radius:8px;padding:0 14px;
+      cursor:pointer;font:inherit;font-size:13px;color:var(--ink)}
+  .textrow button:hover{border-color:var(--accent);color:var(--accent)}
+  .textrow select{flex:1;min-width:0;font:inherit;font-size:12.5px;padding:7px 9px;
+      border:1px solid var(--line);border-radius:8px;background:#fff;color:var(--ink);outline:none}
+  .demo{margin-top:6px;border:1px solid var(--line);border-radius:10px;padding:12px;background:#fbfcfd}
+  .demohead{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:10px}
+  .demohead .seg{display:flex;border:1px solid var(--line);border-radius:8px;overflow:hidden}
+  .demohead .seg button{border:0;background:#fff;padding:5px 12px;font:inherit;font-size:12.5px;
+      cursor:pointer;color:var(--muted)}
+  .demohead .seg button.on{background:var(--accent);color:#fff}
+  .demohead input[type=range]{flex:1;min-width:120px;accent-color:var(--accent)}
+  .demo svg{width:100%;height:200px;display:block}
+  .realrow{border-top:1px solid var(--line);margin-top:14px;padding-top:10px}
+  .twocol{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+  .twocol .realtext{min-height:70px;font-size:34px}
+  .realtext{display:flex;align-items:flex-end;justify-content:center;min-height:80px;
+      font-size:40px;line-height:1.3;overflow:visible;padding:6px 0 16px;white-space:pre}
+  .badge{display:inline-block;font-size:10.5px;padding:2px 7px;border-radius:999px;
+      background:#fdf0e3;color:#b45309;margin-left:8px;vertical-align:2px}
+  table{width:100%;border-collapse:collapse;font-size:12.5px}
+  td{padding:5px 0;border-bottom:1px solid #f0f2f5;vertical-align:top}
+  td:first-child{color:var(--muted);width:44%}
+  td:last-child{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:12px}
+  .path{font-size:10.5px;max-height:66px;overflow:auto;background:#f7f9fb;padding:6px;border-radius:6px}
+  .legend{display:flex;gap:14px;font-size:11px;color:var(--muted);margin-top:8px}
+  /* ---- choose-box composer ---- */
+  #compbar{background:#fff;border-bottom:1px solid var(--line);padding:7px 18px;
+      display:flex;align-items:center;gap:9px;flex-wrap:wrap}
+  #compbar input[type=text]{font-size:13px;padding:5px 9px;border:1px solid var(--line);
+      border-radius:7px;background:#fff;color:var(--ink);outline:none;width:190px}
+  #compbar input[type=text]:focus{border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-soft)}
+  #compbar input[readonly]{background:#f7f9fb;color:var(--muted)}
+  #compchars{display:flex;gap:3px;min-width:30px;flex-wrap:wrap}
+  #compchars span{padding:1px 6px;border:1px solid var(--line);border-radius:6px;
+      font-size:19px;line-height:1.35;cursor:pointer;background:#fff}
+  #compchars span.sel{background:var(--accent-soft);border-color:var(--accent);
+      box-shadow:0 0 0 2px rgba(43,108,176,.18)}
+  #compbar .tag{background:#eef1f5;border-radius:5px;padding:2px 7px;color:#4a5568}
+  #comphelp{padding:5px 18px;background:#fbfcfd;border-bottom:1px solid var(--line);
+      font-size:11px;color:var(--muted);line-height:1.5}
+  #comphelp b{color:#4a5568;font-weight:600}
+  body.choosing .card{cursor:copy}
+  body.choosing #grid{outline:2px solid rgba(43,108,176,.18);outline-offset:-2px}
+  .dot{display:inline-block;width:9px;height:9px;border-radius:2px;margin-right:4px;vertical-align:middle}
+</style>
+<!-- every installed family, aliased to CMF<n> through local(); generated by build_fonts.py -->
+<style id="faces">/*__FACES__*/</style>
+<!-- block-specific faces embedded from FONTS.zip, one CSS class per Unicode block -->
+<style id="blockfaces">/*__BLOCKFACES__*/</style>
+</head>
+<body>
+<header>
+  <h1>Unicode combining marks — geometry atlas</h1>
+  <nav class="pagenav" aria-label="pages"><a href="viewer.html" class="on">atlas</a><a href="stage.html">stage</a><a href="painter.html">painter</a></nav>
+  <div class="sub">UCD 15.1.0 · canvas N=1000 units/em · y-up · origin at pen position on the baseline</div>
+  <div class="stats" id="stats"></div>
+  <div class="controls">
+    <input type="search" id="q" placeholder="Search name or code point (e.g. 0300)">
+    <select id="block"><option value="">All blocks</option></select>
+    <select id="type">
+      <option value="">All types</option>
+      <option value="overlay">overlay (nonspacing)</option>
+      <option value="spacing">spacing (Mc)</option>
+    </select>
+    <label class="chk"><input type="checkbox" id="disp"> displayable in a normal font only</label>
+    <label class="chk"><input type="checkbox" id="local"> has a local font</label>
+    <span class="sub" id="count"></span>
+  </div>
+</header>
+
+<div id="compbar">
+  <span class="tag">attach to word</span>
+  <input type="text" id="comptext" placeholder="type any text…" spellcheck="false" aria-label="word to attach marks to">
+  <button id="compchoose">choose box</button>
+  <button id="comprev" title="undo the last attached mark">reverse</button>
+  <div id="compchars"></div>
+  <input type="text" id="compresult" readonly placeholder="composed text" aria-label="composed text">
+  <button id="compcopy">copy</button>
+</div>
+<div id="comphelp">
+  <b>How to use:</b> type a word → <b>choose box</b> locks it → click a letter to highlight it →
+  click any card below to attach that mark → <b>reverse</b> undoes the last mark →
+  <b>copy</b> takes the text → <b>edit box</b> to type again.
+</div>
+
+<main>
+  <div class="grid" id="grid"></div>
+  <button class="more" id="more" hidden>Load more</button>
+</main>
+
+<div class="scrim" id="scrim">
+  <div class="modal" id="modal"></div>
+</div>
+
+<script>
+const DATA = /*__DATA__*/;
+const FONTS = /*__FONTS__*/;
+const BLOCKS = /*__BLOCKS__*/;
+const BASES = FONTS.script_bases || {};
+const BLOCK_BASES = FONTS.block_bases || {};   // letter from the SAME block
+function escHTML(v) {
+  return String(v).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+}
+
+/* Which script a Unicode block belongs to, decided by name. Used to pick a
+   base letter the mark can actually attach to, instead of a bare `a`. */
+function scriptOfBlock(block) {
+  if (!block || /^Combining (Diacritical Marks|Half Marks)/.test(block)) return null;
+  const n = ' ' + block.toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim() + ' ';
+  const keys = Object.keys(BASES).sort((a, b) => b.length - a.length);
+  for (const s of keys) {
+    const t = ' ' + s.toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim() + ' ';
+    if (n.includes(t)) return s;
+  }
+  return null;
+}
+function optimalBase(block) {
+  if (BLOCK_BASES[block]) return { ch: BLOCK_BASES[block], script: block, fromBlock: true };
+  const s = scriptOfBlock(block);
+  return s ? { ch: BASES[s], script: s, fromBlock: false } : null;
+}
+
+/* ---------- local font coverage ----------
+   FONTS.cover maps a code point to installed families that carry a real
+   glyph for it, best first. The families are reachable only through the
+   CMF<n> aliases declared above, because the browser cannot be handed a
+   path to a font that is merely installed. */
+/* single quotes: these strings go into style="..." attributes */
+const FAMILY = i => `'CMF${i}'`;
+const FONT_OF = i => FONTS.fonts[i];
+
+function coverOf(e) {
+  const k = e.cp.toString(16).toUpperCase().padStart(4, '0');
+  return FONTS.cover[k] || [];
+}
+
+/* A stack that actually contains the mark: the alias chain first, then a
+   plain text face so the base letter still looks like text. */
+function stackOf(list, extra = []) {
+  const seen = new Set(), out = [];
+  for (const i of [...list, ...extra]) {
+    if (seen.has(i)) continue;
+    seen.add(i); out.push(FAMILY(i));
+  }
+  return out.concat(["'Gentium Plus'", "'Arial Unicode MS'", 'serif']).join(',');
+}
+
+
+const VB = "-500 -1000 1700 1500";     // fixed viewBox for comparability
+const PAGE = 240;
+
+const OVERLAY = DATA.overlay, SPACING = DATA.spacing;
+const ALL = [];
+for (const [k, v] of Object.entries(OVERLAY)) ALL.push(v);
+for (const [k, v] of Object.entries(SPACING)) ALL.push(v);
+ALL.sort((a, b) => a.cp - b.cp);
+
+/* ---------- stats ---------- */
+const st = DATA.meta.stats;
+document.getElementById('stats').innerHTML = [
+  ['total marks', st.total],
+  ['overlay', st.overlay],
+  ['spacing', st.spacing],
+  ['with vector', st.with_vector],
+  ['no ink', st.without_vector],
+  ['blocks', st.blocks],
+  ['normal-font safe', st.displayable],
+  ['local families', FONTS.meta.families],
+  ['multi-font marks', FONTS.meta.multi_font],
+].map(([l, v]) => `<div class="stat"><b>${v}</b><span>${l}</span></div>`).join('');
+
+/* ---------- block filter ---------- */
+const blockSel = document.getElementById('block');
+Object.keys(DATA.by_block).forEach(b => {
+  const o = document.createElement('option');
+  o.value = b; o.textContent = `${b} (${DATA.by_block[b].overlay.length + DATA.by_block[b].spacing.length})`;
+  blockSel.appendChild(o);
+});
+
+/* ---------- glyph rendering ---------- */
+function glyphSVG(e, opts = {}) {
+  // Schematic 1 em reference base. Horizontal placement of a combining mark is
+  // base-dependent, so the mark is drawn at its measured offset from the
+  // reference base's centre rather than at raw glyph-space coordinates.
+  const BW = 1000;
+  const stroke = opts.strong ? '#d9bcbc' : '#e6d0d0';
+  const [dx, dy] = inkTransform(e, BW);
+  const ink = e.path
+    ? `<g transform="translate(${dx},${dy})"><path d="${e.path}" fill="#2b6cb0" fill-rule="evenodd"/></g>`
+    : `<circle cx="${BW / 2}" cy="500" r="26" fill="none" stroke="#c0c6cf" stroke-width="10"/>`;
+  const centre = opts.strong
+    ? `<line x1="${BW / 2}" y1="0" x2="${BW / 2}" y2="1000" stroke="#e3ebf3" stroke-width="6" stroke-dasharray="24 24"/>`
+    : '';
+  return `<svg viewBox="${VB}" preserveAspectRatio="xMidYMid meet">
+    <g transform="scale(1,-1)">
+      <rect x="0" y="0" width="${BW}" height="1000" fill="#fafbfc"
+            stroke="${stroke}" stroke-width="8" stroke-dasharray="30 26"/>
+      ${centre}
+      <line x1="-500" y1="0" x2="1200" y2="0" stroke="#f0b4b4" stroke-width="14"/>
+      ${ink}
+    </g></svg>`;
+}
+
+/* ---------- grid ---------- */
+let filtered = ALL, shown = 0;
+
+/* choose-box composer: a typed word split into graphemes, each with its own
+   stack of attached marks. Clicking a grid card adds to the highlighted one. */
+let compChoose = false, compUnits = [], compSel = -1, compHistory = [];
+
+function graphemes(str) {
+  if (typeof Intl !== 'undefined' && Intl.Segmenter) {
+    return [...new Intl.Segmenter(undefined, { granularity: 'grapheme' }).segment(str)]
+      .map(x => x.segment);
+  }
+  return [...str];
+}
+
+function compFont() {
+  const ids = new Set();
+  let head = '';
+  for (const u of compUnits) for (const k of u.marks) {
+    for (const i of (FONTS.cover[k] || [])) ids.add(i);
+    const e = ALL[k];
+    if (e && Object.prototype.hasOwnProperty.call(BLOCKS.by_block, e.block)) {
+      head = `'BF${BLOCKS.by_block[e.block]}',`;
+    }
+  }
+  return head + stackOf([...ids]);
+}
+
+function compText() {
+  return compUnits.map(u => u.base + u.marks.map(x => String.fromCodePoint(parseInt(x,16))).join('')).join('');
+}
+
+function renderComp() {
+  const box = document.getElementById('compchars');
+  box.innerHTML = compChoose
+    ? compUnits.map((u, i) => `<span data-i="${i}" class="${i === compSel ? 'sel' : ''}">${escHTML(u.base + u.marks.map(x => String.fromCodePoint(parseInt(x,16))).join(''))}</span>`).join('')
+    : '';
+  const res = document.getElementById('compresult');
+  res.value = compText();
+  res.style.fontFamily = compFont();
+  for (const sp of box.querySelectorAll('span')) sp.style.fontFamily = compFont();
+}
+
+function compAdd(key) {
+  if (!compChoose || compSel < 0 || !compUnits[compSel]) return false;
+  compUnits[compSel].marks.push(key);
+  compHistory.push({ i: compSel, k: key });
+  renderComp();
+  return true;
+}
+
+function compReverse() {
+  const last = compHistory.pop();
+  if (!last) return;
+  const u = compUnits[last.i];
+  if (u && u.marks.length) u.marks.pop();
+  renderComp();
+}
+const grid = document.getElementById('grid');
+const moreBtn = document.getElementById('more');
+
+function applyFilters() {
+  const q = document.getElementById('q').value.trim().toLowerCase();
+  const b = blockSel.value, t = document.getElementById('type').value;
+  const d = document.getElementById('disp').checked;
+  const loc = document.getElementById('local').checked;
+  filtered = ALL.filter(e => {
+    if (t && e.type !== t) return false;
+    if (b && e.block !== b) return false;
+    if (d && !e.displayable) return false;
+    if (loc && !coverOf(e).length) return false;
+    if (q) {
+      const hay = `${e.name.toLowerCase()} ${e.cp.toString(16).padStart(4, '0')} ${e.ch}`;
+      if (!hay.includes(q)) return false;
+    }
+    return true;
+  });
+  shown = 0; grid.innerHTML = '';
+  document.getElementById('count').textContent = `${filtered.length} shown`;
+  paint();
+}
+
+function paint() {
+  const slice = filtered.slice(shown, shown + PAGE);
+  const frag = document.createDocumentFragment();
+  for (const e of slice) {
+    const d = document.createElement('div');
+    d.className = 'card';
+    d.innerHTML = glyphSVG(e) +
+      `<div class="cap"><span class="nm">${e.name.replace(/^(COMBINING|CHARACTER)\s*/, '')}</span></div>
+       <div class="cap"><span>U+${e.cp.toString(16).toUpperCase().padStart(4, '0')}</span>
+       <span class="tag t-${e.type}">${e.type === 'overlay' ? 'O' : 'S'}</span></div>`;
+    d.onclick = () => {
+      const key = e.cp.toString(16).toUpperCase().padStart(4, '0');
+      if (compAdd(key)) return;
+      openDetail(e);
+    };
+    frag.appendChild(d);
+  }
+  grid.appendChild(frag);
+  shown += slice.length;
+  moreBtn.hidden = shown >= filtered.length;
+}
+
+moreBtn.onclick = paint;
+['q', 'block', 'type', 'disp', 'local'].forEach(id => {
+  const el = document.getElementById(id);
+  el.addEventListener(id === 'q' ? 'input' : 'change', applyFilters);
+});
+
+/* ---------- choose-box composer ---------- */
+const ctext = document.getElementById('comptext');
+const chooseBtn = document.getElementById('compchoose');
+chooseBtn.onclick = () => {
+  if (!compChoose) {
+    const v = ctext.value;
+    if (!v) { ctext.focus(); return; }
+    compUnits = graphemes(v).map(base => ({ base, marks: [] }));
+    compHistory = [];
+    compSel = 0;
+    compChoose = true;
+    ctext.readOnly = true;                 // "choose box": no more editing
+    chooseBtn.textContent = 'edit box';
+    document.body.classList.add('choosing');
+  } else {
+    compChoose = false;
+    ctext.readOnly = false;
+    chooseBtn.textContent = 'choose box';
+    document.body.classList.remove('choosing');
+  }
+  renderComp();
+};
+document.getElementById('compchars').addEventListener('click', ev => {
+  const sp = ev.target.closest('span');
+  if (!sp) return;
+  compSel = +sp.dataset.i;
+  renderComp();
+});
+document.getElementById('comprev').onclick = compReverse;
+document.getElementById('compcopy').onclick = () => {
+  const r = document.getElementById('compresult');
+  r.focus(); r.select(); r.setSelectionRange(0, 99999);
+  try { document.execCommand('copy'); } catch (_) {}
+  const btn = document.getElementById('compcopy');
+  const old = btn.textContent;
+  btn.textContent = 'copied';
+  setTimeout(() => { btn.textContent = old; }, 1100);
+};
+
+/* ---------- detail ---------- */
+function inkTransform(e, BW) {
+  const badv = e.base_advance || BW;
+  const dx = (e.anchor && e.bbox)
+    ? BW / 2 + e.anchor[0] - badv / 2 - e.bbox[0]
+    : BW / 2;
+  const dy = (e.anchor && e.bbox) ? e.anchor[1] - e.bbox[1] : 0;
+  return [dx, dy];
+}
+
+/* N copies of the same mark: stacked by its own ink height, or fused in place
+   so overlapping ink accumulates into a deeper colour. */
+function stackSVG(e, n, mode) {
+  const BW = 1000;
+  const [dx, dy] = inkTransform(e, BW);
+  const h = Math.max((e.cell && e.cell[1]) || 100, 40);
+  const dir = e.band === 'below' ? -1 : 1;
+  const bb = e.bbox || [0, 0, 0, 0];
+  let parts = '';
+  for (let i = 0; i < n; i++) {
+    const off = mode === 'stack' ? dir * i * h : 0;
+    const op = mode === 'fuse' ? 0.22 : 0.92;
+    parts += `<g transform="translate(${dx},${dy + off})" opacity="${op}">` +
+      `<path d="${e.path}" fill="#1c5ea8" fill-rule="evenodd"/></g>`;
+  }
+  const last = mode === 'stack' ? dir * (n - 1) * h : 0;
+  const top = Math.max(dy + bb[3] + Math.max(0, last), 1000);
+  const bot = Math.min(dy + bb[1] + Math.min(0, last), 0);
+  const L = Math.min(dx + bb[0], 0) - 120;
+  const R = Math.max(dx + bb[2], BW) + 120;
+  const pad = 90;
+  const vb = `${L} ${-top - pad} ${R - L} ${top - bot + 2 * pad}`;
+  return `<svg viewBox="${vb}" preserveAspectRatio="xMidYMid meet">
+    <g transform="scale(1,-1)">
+      <rect x="0" y="0" width="${BW}" height="1000" fill="#fafbfc"
+            stroke="#e6d0d0" stroke-width="8" stroke-dasharray="30 26"/>
+      <line x1="${L}" y1="0" x2="${R}" y2="0" stroke="#f0b4b4" stroke-width="12"/>
+      ${parts}
+    </g></svg>`;
+}
+
+let demoN = 3, demoMode = 'stack', demoEntry = null, demoOpt = null;
+let demoBaseA = 'a', demoBaseOpt = null;
+
+/* hash: #0308  or  #0308&mode=fuse&n=6 */
+function hashParams() {
+  const out = {};
+  decodeURIComponent(location.hash.slice(1)).split(/[&?]/).forEach(part => {
+    if (!part) return;
+    const i = part.indexOf('=');
+    if (i < 0) out.cp = part; else out[part.slice(0, i)] = part.slice(i + 1);
+  });
+  return out;
+}
+
+function renderDemo() {
+  const e = demoEntry;
+  if (!e) return;
+  const box = document.getElementById('demobox');
+  if (!box) return;
+  box.innerHTML = e.path
+    ? stackSVG(e, demoN, demoMode)
+    : '<div class="sub" style="padding:40px 0;text-align:center">no ink — this mark is invisible by design</div>';
+  const t = document.getElementById('demotext');
+  if (t) {
+    t.textContent = demoBaseA + e.ch.repeat(demoN);
+    // marks stack upward from the baseline; reserve room so nothing is clipped
+    t.style.paddingTop = `${Math.min(demoN, 8) * 10}px`;
+  }
+  const cap = document.getElementById('democap');
+  if (cap) cap.textContent = `typed text — ${demoBaseA || 'a'} + ${demoN} ${demoN === 1 ? 'copy' : 'copies'} of the mark`;
+  const ot = document.getElementById('demotextopt');
+  if (ot && demoOpt) {
+    ot.textContent = (demoBaseOpt || '') + e.ch.repeat(demoN);
+    ot.style.paddingTop = `${Math.min(demoN, 8) * 10}px`;
+  }
+  const oc = document.getElementById('democapopt');
+  if (oc && demoOpt) {
+    oc.textContent = `${demoOpt.fromBlock ? 'same-block base' : 'optimal base'} — ${demoBaseOpt || demoOpt.ch} + ${demoN} ${demoN === 1 ? 'copy' : 'copies'}`;
+  }
+  const lab = document.getElementById('demolabel');
+  if (lab) lab.textContent = demoN;
+  const note = document.getElementById('demonote');
+  if (note) {
+    note.textContent = demoMode === 'stack'
+      ? `${demoN} cop${demoN === 1 ? 'y' : 'ies'} offset by the mark's own ink height (${Math.round(e.cell ? e.cell[1] : 0)} units)`
+      : `${demoN} cop${demoN === 1 ? 'y' : 'ies'} fused at one position — overlap darkens`;
+  }
+  const fact = document.getElementById('stackfact');
+  if (fact) {
+    const s = e.self_stack;
+    if (!s) {
+      fact.textContent = 'stacking: not measurable — this font has no mark-to-mark attachment for the pair.';
+    } else if (s.mode === 'offset') {
+      fact.textContent = `stacking: measured — the 2nd copy is displaced by (${s.delta[0]}, ${s.delta[1]}) units in ${e.family || e.src}.`;
+    } else {
+      fact.textContent = `stacking: measured — the 2nd copy lands exactly on the 1st, so copies overlap in ${e.family || e.src}.`;
+    }
+  }
+}
+
+function copyText(id, btn) {
+  const inp = document.getElementById(id || 'txt');
+  inp.focus();
+  inp.select();
+  inp.setSelectionRange(0, 9999);
+  let ok = false;
+  try { ok = document.execCommand('copy'); } catch (_) {}
+  if (!ok && navigator.clipboard) navigator.clipboard.writeText(inp.value).catch(() => {});
+  const b = document.getElementById(btn || 'copybtn');
+  const old = b.textContent;
+  b.textContent = 'Copied';
+  setTimeout(() => { b.textContent = old; }, 1200);
+}
+
+function openDetail(e) {
+  demoEntry = e;
+  const p = hashParams();
+  demoN = Math.min(12, Math.max(1, parseInt(p.n, 10) || 3));
+  const measured = (e.self_stack && e.self_stack.mode === 'overlap') ? 'fuse' : 'stack';
+  demoMode = p.mode === 'fuse' ? 'fuse'
+    : p.mode === 'stack' ? 'stack'
+    : measured;
+
+  const fonts = DATA.meta.displayable_fonts
+    .map((f, i) => (e.nf >> i) & 1 ? f : null).filter(Boolean);
+
+  /* The mark is drawn by whichever installed family actually carries it, not
+     by a system fallback that has never heard of it. */
+  const cov = coverOf(e);
+  /* one CSS class per block, backed by the matching face embedded from the zip */
+  const slug = v => v.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+  const blk = Object.prototype.hasOwnProperty.call(BLOCKS.by_block, e.block)
+    ? BLOCKS.by_block[e.block] : null;
+  const bcls = blk === null ? '' : 'bf-' + slug(e.block);
+  const bfam = blk === null ? null : BLOCKS.fonts[blk];
+  const head = blk === null ? '' : `'BF${blk}',`;
+  const fam = head + (cov.length
+    ? stackOf(cov)
+    : (e.family ? `'${e.family}', 'Arial Unicode MS', serif` : 'serif'));
+  const esc = s => String(s).replace(/&/g, '&amp;').replace(/"/g, '&quot;')
+                            .replace(/</g, '&lt;');
+  const fontOpts = [
+    `<option value="">auto — ${blk === null ? 'best of ' + cov.length + ' local fonts' : esc(bfam.family) + ' (block font)'}</option>`
+  ].concat(blk === null ? [] : [`<option value="block">${esc(bfam.family)} — embedded</option>`])
+   .concat(cov.map(i => `<option value="${i}">${esc(FONT_OF(i).family)}</option>`))
+   .join('');
+  const covLine = (cov.length
+    ? `${cov.length} local font${cov.length === 1 ? '' : 's'} can draw this mark`
+    : 'no installed font has a glyph for this mark') +
+    (bfam ? ` · block font embedded: ${bfam.family}` : '');
+  const text = 'a' + e.ch;
+  const opt = optimalBase(e.block);
+  const optText = opt && opt.ch !== 'a' ? opt.ch + e.ch : null;
+  demoOpt = optText ? opt : null;
+  demoBaseA = 'a';
+  demoBaseOpt = optText ? opt.ch : null;
+
+  document.getElementById('modal').innerHTML = `
+    <div class="mhead">
+      <div><h2>${e.name}</h2>
+        <span class="cp">U+${e.cp.toString(16).toUpperCase().padStart(4, '0')}</span>
+        <span class="sub"> · ${e.block}</span>
+        ${e.bitmap ? '<span class="badge">pixel font — no outline available</span>' : ''}
+        ${!e.path ? '<span class="badge">invisible — no glyph in any font</span>' : ''}
+      </div>
+      <button class="close" onclick="closeDetail()">×</button>
+    </div>
+    <div class="mbody">
+      <div>
+        <div class="big">${glyphSVG(e, { strong: true })}</div>
+        <div class="legend"><span><i class="dot" style="background:#2b6cb0"></i>mark, applied</span>
+          <span><i class="dot" style="background:#e6d0d0"></i>reference base (1 em)</span>
+          <span><i class="dot" style="background:#ef9c9c"></i>baseline</span></div>
+      </div>
+      <div>
+        <div class="native ${bcls}" id="nativebox" style="font-family:${fam}">${text}
+          <small id="nativesrc">a + mark · ${covLine}</small></div>
+        ${optText ? `<div class="native ${bcls}" id="nativeopt" style="font-family:${fam}">${optText}
+          <small>${opt.fromBlock ? 'same-block base' : 'best base for ' + esc(e.block)} — ${esc(opt.ch)} (${esc(opt.script)})</small></div>` : ''}
+        <div class="textrow">
+          <select id="fontsel" aria-label="render with">${fontOpts}</select>
+        </div>
+        <div class="textrow">
+          <input id="txt" class="${bcls}" style="font-family:${fam}" value="${text}" spellcheck="false" aria-label="copyable text">
+          <button id="copybtn" onclick="copyText()">Copy</button>
+        </div>
+        ${optText ? `<div class="textrow">
+          <input id="txtopt" class="${bcls}" style="font-family:${fam}" value="${optText}" spellcheck="false" aria-label="optimal base text">
+          <button id="copyoptbtn" onclick="copyText('txtopt','copyoptbtn')">Copy</button>
+        </div>` : ''}
+        <div class="sub" style="margin-top:6px">editable — select, retype, or paste elsewhere</div>
+      </div>
+
+      <div style="grid-column:1/-1">
+        <div class="demo">
+          <div class="demohead">
+            <div class="seg">
+              <button data-mode="stack" class="${demoMode === 'stack' ? 'on' : ''}">stack</button>
+              <button data-mode="fuse" class="${demoMode === 'fuse' ? 'on' : ''}">fuse</button>
+            </div>
+            <input type="range" id="rng" min="1" max="12" value="${demoN}" step="1">
+            <span class="sub">n = <b id="demolabel">${demoN}</b></span>
+          </div>
+          <div class="sub" id="stackfact" style="margin-bottom:10px"></div>
+          <div id="demobox"></div>
+          <div class="realrow">
+            <div class="twocol">
+              <div>
+                <div class="sub" id="democap">typed text — a + ${demoN} copy of the mark</div>
+                <div class="realtext ${bcls}" id="demotext" style="font-family:${fam}"></div>
+              </div>
+              ${optText ? `<div>
+                <div class="sub" id="democapopt"></div>
+                <div class="realtext ${bcls}" id="demotextopt" style="font-family:${fam}"></div>
+              </div>` : ''}
+            </div>
+          </div>
+          <div class="sub" id="demonote" style="text-align:center;margin-top:6px"></div>
+        </div>
+      </div>
+
+      <div style="grid-column:1/-1">
+        <table>
+          <tr><td>type</td><td>${e.type} (${e.cat})</td></tr>
+          <tr><td>band</td><td>${e.band}</td></tr>
+          <tr><td>advance i</td><td>${e.advance}</td></tr>
+          <tr><td>offset [dx, dy]</td><td>[${e.offset.join(', ')}]</td></tr>
+          <tr><td>cell [i, j]</td><td>[${e.cell.join(', ')}]</td></tr>
+          <tr><td>bbox</td><td>${e.bbox ? '[' + e.bbox.join(', ') + ']' : '—'}</td></tr>
+          <tr><td>gpos</td><td>[${e.gpos.join(', ')}]</td></tr>
+          <tr><td>anchor</td><td>${e.anchor ? '[' + e.anchor.join(', ') + ']' : '—'}</td></tr>
+          <tr><td>base advance</td><td>${e.base_advance}</td></tr>
+          <tr><td>self-stack</td><td>${e.self_stack
+            ? (e.self_stack.mode === 'offset'
+                ? 'offset (' + e.self_stack.delta.join(', ') + ')'
+                : 'overlaps exactly')
+            : '—'}</td></tr>
+          <tr><td>ccc</td><td>${e.ccc}</td></tr>
+          <tr><td>displayable</td><td>${e.displayable ? 'yes' : 'no'}${fonts.length ? ' · ' + fonts.join(', ') : ''}</td></tr>
+          <tr><td>local fonts</td><td>${cov.length}${cov.length ? ' · ' + cov.slice(0, 4).map(i => FONT_OF(i).family).join(', ') + (cov.length > 4 ? ' …' : '') : ''}</td></tr>
+          <tr><td>block font</td><td>${bfam ? esc(bfam.family) + ' · ' + bfam.file + ' (embedded)' : '—'}</td></tr>
+          <tr><td>source font</td><td>${e.src || '—'}${e.bitmap ? ' · bitmap, last resort' : ''}</td></tr>
+        </table>
+      </div>
+      <div style="grid-column:1/-1">
+        <div class="sub" style="margin-bottom:4px">path (y-up, N=1000)</div>
+        <div class="path">${e.path || 'no ink — this mark is invisible by design'}</div>
+      </div>
+    </div>
+    <div class="mscroll">scroll for more</div>`;
+  document.getElementById('scrim').classList.add('on');
+
+  const rng = document.getElementById('rng');
+  rng.oninput = () => { demoN = +rng.value; renderDemo(); };
+  document.querySelectorAll('.seg button').forEach(b => {
+    b.onclick = () => {
+      demoMode = b.dataset.mode;
+      document.querySelectorAll('.seg button').forEach(x => x.classList.toggle('on', x === b));
+      renderDemo();
+    };
+  });
+  renderDemo();
+
+  const tA = document.getElementById('txt');
+  if (tA) tA.oninput = () => {
+    demoBaseA = tA.value;
+    const nb = document.getElementById('nativebox');
+    if (nb && nb.firstChild) nb.firstChild.nodeValue = demoBaseA + e.ch;
+    renderDemo();
+  };
+  const tO = document.getElementById('txtopt');
+  if (tO) tO.oninput = () => {
+    demoBaseOpt = tO.value;
+    const nb = document.getElementById('nativeopt');
+    if (nb && nb.firstChild) nb.firstChild.nodeValue = demoBaseOpt + e.ch;
+    renderDemo();
+  };
+
+  const fsel = document.getElementById('fontsel');
+  if (fsel) fsel.onchange = () => {
+    const v = fsel.value;
+    const f = v === '' ? fam
+      : v === 'block' ? `'BF${blk}', serif`
+      : `${FAMILY(+v)}, serif`;
+    for (const id of ['nativebox', 'nativeopt', 'txt', 'txtopt', 'demotext', 'demotextopt']) {
+      const el = document.getElementById(id);
+      if (el) el.style.fontFamily = f;
+    }
+    document.getElementById('nativesrc').textContent = 'a + mark · ' +
+      (v === '' ? covLine : v === 'block' ? 'forced: ' + bfam.family : 'forced: ' + FONT_OF(+v).family);
+  };
+}
+function closeDetail() { document.getElementById('scrim').classList.remove('on'); }
+document.getElementById('scrim').onclick = ev => {
+  if (ev.target.id === 'scrim') closeDetail();
+};
+document.addEventListener('keydown', ev => { if (ev.key === 'Escape') closeDetail(); });
+
+applyFilters();
+
+/* deep link: viewer.html#0300  or  #0300&mode=fuse&n=6 */
+(function () {
+  const cp = hashParams().cp;
+  if (cp) {
+    const e = ALL.find(x => x.cp.toString(16).toUpperCase().padStart(4, '0') === cp.toUpperCase());
+    if (e) openDetail(e);
+  }
+})();
+</script>
+</body>
+</html>

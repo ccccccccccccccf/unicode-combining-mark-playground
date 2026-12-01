@@ -1,0 +1,435 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Mark painter — draw with Unicode combining marks</title>
+<style>
+  :root{
+    --bg:#f6f7f9; --panel:#fff; --line:#e2e5ea; --ink:#1a202c; --muted:#6b7280;
+    --accent:#2b6cb0; --accent-soft:#e8f0fa;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);
+       font:14px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif}
+  header{padding:18px 24px 12px;background:var(--panel);border-bottom:1px solid var(--line)}
+  h1{margin:0 0 4px;font-size:16px;font-weight:650}
+  .sub{color:var(--muted);font-size:12.5px}
+  .pagenav{display:inline-flex;gap:4px;align-items:center;vertical-align:middle}
+  .pagenav a{font:inherit;font-size:11.5px;text-decoration:none;color:var(--muted);
+      padding:4px 9px;border:1px solid var(--line);border-radius:7px;background:#fff;white-space:nowrap}
+  .pagenav a:hover{border-color:var(--accent);color:var(--accent)}
+  .pagenav a.on{background:var(--accent);border-color:var(--accent);color:#fff}
+  main{padding:16px 24px 60px;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:18px;align-items:start}
+  .card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:12px;min-width:0}
+  .card h2{margin:0 0 8px;font-size:12px;font-weight:600;text-transform:uppercase;
+           letter-spacing:.05em;color:var(--muted)}
+  canvas{display:block;width:100%;max-width:100%;height:auto;border:1px solid var(--line);border-radius:8px;
+         background:#fff;touch-action:none;cursor:crosshair}
+  .tools{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:10px}
+  .tools label{font-size:12px;color:var(--muted);display:flex;align-items:center;gap:6px}
+  input[type=range]{accent-color:var(--accent);width:110px}
+  select{font:inherit;font-size:12.5px;padding:5px 8px;border:1px solid var(--line);
+         border-radius:7px;background:#fff;color:var(--ink)}
+  button{font:inherit;font-size:13px;padding:7px 16px;border-radius:8px;cursor:pointer;
+         border:1px solid var(--line);background:#fff;color:var(--ink)}
+  button:hover{border-color:var(--accent);color:var(--accent)}
+  button.primary{background:var(--accent);border-color:var(--accent);color:#fff}
+  button.primary:hover{background:#245a94;color:#fff}
+  textarea{width:100%;height:150px;font-family:ui-monospace,Menlo,monospace;font-size:12px;
+           border:1px solid var(--line);border-radius:8px;padding:8px;resize:vertical;
+           background:#fbfcfd;color:var(--ink);margin-top:10px}
+  .stats{display:flex;gap:16px;flex-wrap:wrap;margin-top:10px;font-size:12px;color:var(--muted)}
+  .stats b{color:var(--ink);font-variant-numeric:tabular-nums}
+  .art{white-space:pre;overflow:auto;margin-top:10px;padding:10px;min-height:90px;
+       font-size:30px;line-height:1.3;border:1px solid var(--line);border-radius:8px;
+       background:#fff;font-family:"Gentium Plus","Arial Unicode MS","Noto Sans",serif}
+  .note{margin-top:14px;font-size:12px;color:var(--muted);line-height:1.6}
+  .note code{background:#f0f2f5;padding:1px 5px;border-radius:4px;font-size:11.5px}
+  .row{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:10px}
+</style>
+</head>
+<body>
+<header>
+  <h1>Mark painter</h1>
+  <nav class="pagenav" aria-label="pages"><a href="viewer.html" class="">atlas</a><a href="stage.html" class="">stage</a><a href="painter.html" class="on">painter</a></nav>
+  <div class="sub">Draw a shape; it is rebuilt from Unicode combining marks stamped onto invisible base characters.</div>
+</header>
+
+<main>
+  <div class="card">
+    <h2>1 — draw</h2>
+    <canvas id="draw" width="720" height="440"></canvas>
+    <div class="tools">
+      <label>brush <input type="range" id="brush" min="4" max="40" value="14"></label>
+      <button id="clear">Clear</button>
+      <span class="sub" id="hint">drag to draw</span>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>2 — rebuild</h2>
+    <canvas id="preview" width="720" height="440"></canvas>
+    <div class="row" style="margin-bottom:2px">
+      <label class="sub">output mode
+        <select id="outmode">
+          <option value="text">1 — copyable text</option>
+          <option value="image">2 — rendered artwork (PNG)</option>
+        </select>
+      </label>
+    </div>
+    <div class="row">
+      <label class="sub">scale <input type="range" id="em" min="10" max="40" value="22"></label>
+      <label class="sub">pitch
+        <select id="base">
+          <option value="1000|2003">1 em (EM SPACE)</option>
+          <option value="500|2002">½ em (EN SPACE)</option>
+          <option value="250|2005">¼ em (4-PER-EM)</option>
+          <option value="1000|3000">1 em (IDEOGRAPHIC)</option>
+          <option value="333|2004">⅓ em (3-PER-EM)</option>
+        </select>
+      </label>
+      <label class="sub">marks/cell <input type="range" id="budget" min="1" max="16" value="10"></label>
+      <label class="sub"><input type="checkbox" id="safe" checked> only widely-displayable marks</label>
+      <button class="primary" id="go">Rebuild</button>
+    </div>
+    <div class="stats" id="stats"></div>
+    <div id="textout">
+      <div class="art" id="art"></div>
+      <textarea id="out" readonly spellcheck="false" placeholder="generated text appears here"></textarea>
+      <div class="row"><button id="copy">Copy text</button><span class="sub" id="copied"></span></div>
+    </div>
+    <div id="imageout" hidden>
+      <canvas id="artcanvas" width="1440" height="880"></canvas>
+      <div class="row">
+        <button id="download">Download PNG</button>
+        <label class="sub">glow <input type="range" id="glow" min="8" max="90" value="42"></label>
+        <span class="sub">overlap accumulates brightness</span>
+      </div>
+    </div>
+  </div>
+
+  <div class="card" style="grid-column:1/-1">
+    <h2>how it works, and what it cannot do</h2>
+    <div class="note">
+      The text is a grid of cells. Each cell is one invisible base character plus any number of
+      combining marks. A mark has <b>zero advance</b>, so it costs no horizontal space — but its
+      position inside the cell is <b>fixed by the font</b> (<code>offset</code>), not chosen by us.
+      So this is not a brush: it is a <b>mosaic of ~1731 fixed stamps</b>, and the only decisions are
+      <i>which stamps go in which cell</i>.
+      <br><br>
+      Per cell the fit is a <b>maximum-coverage</b> problem: pick the subset maximising
+      <code>ink ∩ target − λ·ink \ target</code>. It is NP-hard, so the code uses the standard greedy
+      (1−1/e approximation). Cell width comes from the base character's advance; the vertical band is
+      one line of text (~1.3 em), so a drawing taller than that needs several lines — an <i>n×m</i>
+      grid, not an <i>n×n</i> one, because a mark can never be translated vertically.
+      <br><br>
+      The preview is drawn from the dataset's vectors, so it shows exactly what was solved. The
+      generated text may look different elsewhere: another font may place the same marks at different
+      offsets, or stack them differently.
+    </div>
+  </div>
+</main>
+
+<script>
+const DATA = /*__DATA__*/;
+const N = DATA.meta.canvas.n;          // 1000 units per em
+const YMIN = -300, YMAX = 1000;        // vertical band of one text line
+const RX = 12, RY = 16;                // samples per cell
+const WORDS = Math.ceil(RX * RY / 32);
+
+const PALETTE = [...Object.values(DATA.overlay)]
+  .filter(e => e.path && !e.bitmap)
+  .map(e => ({ e, bb: e.bbox }));
+
+/* Marks that a normal text font actually carries; the rest render as tofu in
+   most browsers, which would ruin the artwork. */
+function palette() {
+  return document.getElementById('safe').checked
+    ? PALETTE.filter(s => s.e.displayable)
+    : PALETTE;
+}
+
+/* ---------- bit helpers ---------- */
+function pc(x) {
+  x = x - ((x >> 1) & 0x55555555);
+  x = (x & 0x33333333) + ((x >> 2) & 0x33333333);
+  x = (x + (x >> 4)) & 0x0f0f0f0f;
+  return (x * 0x01010101) >> 24;
+}
+
+/* ---------- drawing ---------- */
+const drawCv = document.getElementById('draw');
+const dctx = drawCv.getContext('2d', { willReadFrequently: true });
+const DW = drawCv.width, DH = drawCv.height;
+dctx.fillStyle = '#fff'; dctx.fillRect(0, 0, DW, DH);
+
+let painting = false;
+function pos(ev) {
+  const r = drawCv.getBoundingClientRect();
+  return [(ev.clientX - r.left) * DW / r.width, (ev.clientY - r.top) * DH / r.height];
+}
+drawCv.addEventListener('pointerdown', ev => {
+  painting = true; drawCv.setPointerCapture(ev.pointerId); dot(ev);
+});
+drawCv.addEventListener('pointermove', ev => { if (painting) dot(ev); });
+drawCv.addEventListener('pointerup', () => { painting = false; });
+drawCv.addEventListener('pointercancel', () => { painting = false; });
+
+function dot(ev) {
+  const [x, y] = pos(ev);
+  const b = +document.getElementById('brush').value;
+  dctx.fillStyle = '#111';
+  dctx.beginPath(); dctx.arc(x, y, b / 2, 0, Math.PI * 2); dctx.fill();
+}
+document.getElementById('clear').onclick = () => {
+  dctx.fillStyle = '#fff'; dctx.fillRect(0, 0, DW, DH);
+  document.getElementById('stats').textContent = '';
+  document.getElementById('out').value = '';
+};
+
+/* ---------- stamps ---------- */
+const offCv = document.createElement('canvas');
+offCv.width = RX; offCv.height = RY;
+const octx = offCv.getContext('2d', { willReadFrequently: true });
+
+function buildStamps(pitch, pool) {
+  const sx = RX / pitch, sy = RY / (YMAX - YMIN);
+  const out = [];
+  for (const s of pool) {
+    const bb = s.bb;
+    if (bb[2] < -pitch || bb[0] > pitch) continue;      // entirely outside the cell
+    if (bb[3] < YMIN || bb[1] > YMAX) continue;
+    octx.setTransform(1, 0, 0, 1, 0, 0);
+    octx.clearRect(0, 0, RX, RY);
+    octx.setTransform(sx, 0, 0, -sy, pitch * sx, YMAX * sy);
+    octx.fill(new Path2D(s.e.path), 'evenodd');
+    const d = octx.getImageData(0, 0, RX, RY).data;
+    const mask = new Uint32Array(WORDS);
+    let n = 0;
+    for (let i = 0; i < RX * RY; i++) {
+      if (d[i * 4 + 3] > 96) { mask[i >> 5] |= (1 << (i & 31)); n++; }
+    }
+    if (n) out.push({ e: s.e, mask, size: n });
+  }
+  return out;
+}
+
+/* ---------- target sampling ---------- */
+function sampleTarget(cols, rows, cellPx, bandPx) {
+  const src = dctx.getImageData(0, 0, DW, DH).data;
+  const cells = [];
+  for (let r = 0; r < rows; r++) {
+    for (let c = 0; c < cols; c++) {
+      const mask = new Uint32Array(WORDS);
+      let n = 0;
+      for (let y = 0; y < RY; y++) {
+        for (let x = 0; x < RX; x++) {
+          const px = Math.min(DW - 1, Math.floor((c + (x + 0.5) / RX) * cellPx));
+          const py = Math.min(DH - 1, Math.floor((r + (y + 0.5) / RY) * bandPx));
+          if (src[(py * DW + px) * 4] < 160) {
+            const i = y * RX + x;
+            mask[i >> 5] |= (1 << (i & 31));
+            n++;
+          }
+        }
+      }
+      cells.push({ mask, n });
+    }
+  }
+  return cells;
+}
+
+/* ---------- greedy maximum coverage ---------- */
+function fitCell(target, stamps, budget, lambda) {
+  const chosen = [];
+  const covered = new Uint32Array(WORDS);
+  let remaining = 0;
+  for (let w = 0; w < WORDS; w++) remaining += pc(target[w]);
+  if (!remaining) return chosen;
+
+  for (let k = 0; k < budget; k++) {
+    let best = null, bestScore = 0;
+    for (const s of stamps) {
+      let gain = 0, cost = 0;
+      for (let w = 0; w < WORDS; w++) {
+        const nw = s.mask[w] & ~covered[w];
+        if (!nw) continue;
+        gain += pc(nw & target[w]);
+        cost += pc(nw & ~target[w]);
+      }
+      const score = gain - lambda * cost;
+      if (score > bestScore) { bestScore = score; best = s; }
+    }
+    if (!best) break;
+    chosen.push(best);
+    for (let w = 0; w < WORDS; w++) covered[w] |= best.mask[w];
+  }
+  return chosen;
+}
+
+/* ---------- render the solved result from vectors ---------- */
+const prevCv = document.getElementById('preview');
+const pctx = prevCv.getContext('2d');
+const PW = prevCv.width, PH = prevCv.height;
+
+function renderPreview(grid, cols, rows, cellPx, bandPx, scale, pitch) {
+  pctx.setTransform(1, 0, 0, 1, 0, 0);
+  pctx.fillStyle = '#fff'; pctx.fillRect(0, 0, PW, PH);
+  pctx.fillStyle = '#2b6cb0';
+  for (let r = 0; r < rows; r++) {
+    for (let c = 0; c < cols; c++) {
+      const cell = grid[r * cols + c];
+      if (!cell || !cell.length) continue;
+      const ox = c * cellPx, oy = r * bandPx + YMAX * scale;
+      for (const s of cell) {
+        pctx.save();
+        pctx.translate(ox + (pitch + s.e.offset[0]) * scale, oy - s.e.offset[1] * scale);
+        pctx.scale(scale, -scale);
+        pctx.translate(-s.e.offset[0], -s.e.offset[1]);
+        pctx.fill(new Path2D(s.e.path), 'evenodd');
+        pctx.restore();
+      }
+    }
+  }
+  // cell guides
+  pctx.strokeStyle = 'rgba(43,108,176,.12)';
+  pctx.lineWidth = 1;
+  for (let c = 0; c <= cols; c++) {
+    pctx.beginPath(); pctx.moveTo(c * cellPx, 0); pctx.lineTo(c * cellPx, rows * bandPx); pctx.stroke();
+  }
+}
+
+/* ---------- artwork render: additive overlap = art look ---------- */
+function renderArt(grid, cols, rows, cellPx, bandPx, scale, pitch) {
+  const a = document.getElementById('artcanvas');
+  const ctx = a.getContext('2d');
+  const S = 2;                                   // 2x supersampling
+  const alpha = +document.getElementById('glow').value / 100;
+  ctx.setTransform(1, 0, 0, 1, 0, 0);
+  ctx.fillStyle = '#070a12';
+  ctx.fillRect(0, 0, a.width, a.height);
+  ctx.globalCompositeOperation = 'lighter';
+
+  const sc = scale * S;
+  for (let r = 0; r < rows; r++) {
+    for (let c = 0; c < cols; c++) {
+      const cell = grid[r * cols + c];
+      if (!cell || !cell.length) continue;
+      const ox = c * cellPx * S, oy = r * bandPx * S + YMAX * sc;
+      for (let i = 0; i < cell.length; i++) {
+        const s = cell[i];
+        ctx.save();
+        ctx.globalAlpha = alpha;
+        ctx.fillStyle = `hsl(${198 + (r % 6) * 16}, 92%, ${58 + (i % 3) * 5}%)`;
+        ctx.translate(ox + (pitch + s.e.offset[0]) * sc, oy - s.e.offset[1] * sc);
+        ctx.scale(sc, -sc);
+        ctx.translate(-s.e.offset[0], -s.e.offset[1]);
+        ctx.fill(new Path2D(s.e.path), 'evenodd');
+        ctx.restore();
+      }
+    }
+  }
+  ctx.globalCompositeOperation = 'source-over';
+}
+
+/* ---------- run ---------- */
+let lastArt = null;
+function run() {
+  const emPx = +document.getElementById('em').value;
+  const [pitchStr, hex] = document.getElementById('base').value.split('|');
+  const pitch = +pitchStr;
+  const budget = +document.getElementById('budget').value;
+  const baseCh = String.fromCodePoint(parseInt(hex, 16));
+
+  const scale = emPx / N;
+  const cellPx = pitch * scale;
+  const bandPx = (YMAX - YMIN) * scale;
+  let cols = Math.max(1, Math.floor(DW / cellPx));
+  let rows = Math.max(1, Math.floor(DH / bandPx));
+  if (cols * rows > 1400) { cols = Math.max(1, Math.floor(Math.sqrt(1400 * DW / DH))); }
+
+  const pool = palette();
+  const stamps = buildStamps(pitch, pool);
+  const targets = sampleTarget(cols, rows, cellPx, bandPx);
+
+  const grid = [];
+  let usedCells = 0, totalMarks = 0;
+  const lines = [];
+  for (let r = 0; r < rows; r++) {
+    let line = '';
+    for (let c = 0; c < cols; c++) {
+      const t = targets[r * cols + c];
+      const picked = t.n ? fitCell(t.mask, stamps, budget, 0.9) : [];
+      grid.push(picked);
+      if (picked.length) {
+        usedCells++; totalMarks += picked.length;
+        line += baseCh + picked.map(s => s.e.ch).join('');
+      } else {
+        line += baseCh;
+      }
+    }
+    lines.push(line);
+  }
+
+  renderPreview(grid, cols, rows, cellPx, bandPx, scale, pitch);
+  lastArt = { grid, cols, rows, cellPx, bandPx, scale, pitch };
+  renderArt(grid, cols, rows, cellPx, bandPx, scale, pitch);
+
+  const text = lines.join('\n');
+  document.getElementById('out').value = text;
+  document.getElementById('art').textContent = text;
+  document.getElementById('stats').innerHTML =
+    `<span><b>${cols}</b> columns</span><span><b>${rows}</b> lines</span>` +
+    `<span><b>${usedCells}</b> cells inked</span><span><b>${totalMarks}</b> marks</span>` +
+    `<span><b>${text.length}</b> characters</span>` +
+    `<span><b>${stamps.length}</b> stamps in cell</span><span><b>${pool.length}</b> in palette</span>`;
+}
+document.getElementById('go').onclick = run;
+
+document.getElementById('outmode').onchange = ev => {
+  const image = ev.target.value === 'image';
+  document.getElementById('textout').hidden = image;
+  document.getElementById('imageout').hidden = !image;
+};
+document.getElementById('glow').oninput = () => {
+  if (lastArt) renderArt(lastArt.grid, lastArt.cols, lastArt.rows,
+    lastArt.cellPx, lastArt.bandPx, lastArt.scale, lastArt.pitch);
+};
+
+document.getElementById('download').onclick = () => {
+  const a = document.getElementById('artcanvas');
+  const link = document.createElement('a');
+  link.download = 'mark-art.png';
+  link.href = a.toDataURL('image/png');
+  link.click();
+};
+
+document.getElementById('copy').onclick = () => {
+  const ta = document.getElementById('out');
+  ta.select(); ta.setSelectionRange(0, 999999);
+  let ok = false;
+  try { ok = document.execCommand('copy'); } catch (_) {}
+  if (!ok && navigator.clipboard) navigator.clipboard.writeText(ta.value).catch(() => {});
+  const el = document.getElementById('copied');
+  el.textContent = 'copied';
+  setTimeout(() => { el.textContent = ''; }, 1200);
+};
+
+/* a starter shape so the page is not empty */
+(function seed() {
+  dctx.strokeStyle = '#111'; dctx.lineWidth = 12; dctx.lineCap = 'round';
+  dctx.beginPath(); dctx.arc(360, 200, 120, Math.PI * 0.85, Math.PI * 2.15); dctx.stroke();
+})();
+
+setTimeout(run, 60);
+
+/* ?mode=image opens straight into the artwork view */
+(function () {
+  if (new URLSearchParams(location.search).get('mode') !== 'image') return;
+  document.getElementById('outmode').value = 'image';
+  document.getElementById('textout').hidden = true;
+  document.getElementById('imageout').hidden = false;
+})();
+</script>
+</body>
+</html>

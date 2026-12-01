@@ -1,0 +1,1074 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Combining mark stage</title>
+<style>
+  :root{
+    --bg:#f6f7f9; --panel:#ffffff; --line:#e2e5ea; --ink:#1a202c; --muted:#6b7280;
+    --accent:#2b6cb0; --accent-soft:#e8f0fa; --warn:#b45309; --ok:#2f855a;
+  }
+  *{box-sizing:border-box}
+  html,body{height:100%}
+  body{margin:0;background:var(--bg);color:var(--ink);
+       font:13px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",sans-serif;
+       overflow:hidden}
+  .app{height:100vh;display:grid;grid-template-rows:auto 1fr auto}
+
+  /* ---------- bar ---------- */
+  header{background:var(--panel);border-bottom:1px solid var(--line);padding:9px 16px;
+         display:flex;align-items:center;gap:11px;flex-wrap:nowrap;overflow-x:auto;z-index:30}
+  h1{margin:0;font-size:14px;font-weight:650;letter-spacing:-.01em;white-space:nowrap}
+  .pagenav{display:inline-flex;gap:4px;align-items:center;vertical-align:middle}
+  .pagenav a{font:inherit;font-size:11.5px;text-decoration:none;color:var(--muted);
+      padding:4px 9px;border:1px solid var(--line);border-radius:7px;background:#fff;white-space:nowrap}
+  .pagenav a:hover{border-color:var(--accent);color:var(--accent)}
+  .pagenav a.on{background:var(--accent);border-color:var(--accent);color:#fff}
+    .ctl{display:flex;align-items:center;gap:7px;font-size:12px;color:var(--muted)}
+  .ctl input[type=text]{width:52px;font-size:17px;text-align:center;padding:4px 2px;border:1px solid var(--line);
+      border-radius:7px;background:#fff;color:var(--ink);outline:none}
+  .ctl input[type=text]:focus{border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-soft)}
+  .ctl input[type=range]{width:92px;accent-color:var(--accent)}
+  select{font:inherit;font-size:12px;padding:5px 7px;border:1px solid var(--line);border-radius:7px;
+         background:#fff;color:var(--ink);outline:none;max-width:190px}
+  select:focus{border-color:var(--accent)}
+  button{font:inherit;font-size:12px;padding:5px 11px;border:1px solid var(--line);border-radius:7px;
+         background:#fff;color:var(--ink);cursor:pointer}
+  button:hover{border-color:var(--accent);color:var(--accent)}
+  button.primary{background:var(--accent);border-color:var(--accent);color:#fff}
+  button.primary:hover{background:#2c5f97;color:#fff}
+  .presets{display:flex;gap:4px}
+  .presets button{padding:3px 8px;font-size:14px;line-height:1.2}
+  .spacer{flex:1}
+
+  /* ---------- stage ---------- */
+  #stage{position:relative;overflow:hidden;touch-action:none;user-select:none;background:
+      radial-gradient(120% 90% at 50% 40%, #ffffff 0%, #f6f7f9 55%, #eef1f5 100%);
+      cursor:crosshair}
+  #art{position:absolute;width:0;height:0;white-space:pre;user-select:none;
+       font-family:serif;transition:font-size .08s linear;isolation:isolate}
+  .layer{position:absolute;left:0;top:0;white-space:pre;line-height:1.2}
+  #lComm{color:#14181f;z-index:1}
+  /* The ghost is the whole preview string in grey, multiplied over the
+     committed one. A combining mark takes its base's colour — they are one
+     composed glyph — so the mark can never be coloured on its own. Multiplying
+     a grey copy over the dark text leaves the committed ink untouched and
+     lets only the new mark, which has no ink under it, show through. */
+  #lPrev{color:rgba(17,24,39,.45);mix-blend-mode:multiply;z-index:2;pointer-events:none}
+
+
+  #helpbtn{padding:3px 9px;font-size:13px;font-weight:600;line-height:1.3}
+  #help{position:fixed;right:18px;top:58px;z-index:70;width:330px;background:var(--panel);
+        border:1px solid var(--line);border-radius:11px;box-shadow:0 14px 38px rgba(20,25,35,.20);
+        padding:13px 16px;font-size:12px;line-height:1.65;color:var(--ink)}
+  #help[hidden]{display:none}
+  #help h3{margin:0 0 7px;font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:var(--accent)}
+  #help ul{margin:0;padding-left:17px}
+  #help li{margin:3px 0}
+  #help b{color:#2c5f97;font-weight:600}
+  .flash{position:absolute;inset:0;pointer-events:none;z-index:5;
+         background:radial-gradient(circle at 50% 50%, rgba(43,108,176,.13), transparent 42%);
+         opacity:0;transition:opacity .35s}
+  .flash.on{opacity:1;transition:none}
+
+  /* ---------- picker ---------- */
+  #picker{position:fixed;z-index:60;width:296px;background:var(--panel);border:1px solid var(--line);
+          border-radius:11px;box-shadow:0 14px 38px rgba(20,25,35,.20);overflow:hidden;
+          display:none;flex-direction:column}
+  #picker.on{display:flex}
+  .phead{display:flex;align-items:baseline;gap:8px;padding:9px 11px 7px;border-bottom:1px solid var(--line);
+         background:linear-gradient(#fbfcfd,#fff)}
+  .phead b{font-size:12px;letter-spacing:.04em;text-transform:uppercase;color:var(--accent)}
+  .phead span{font-size:11px;color:var(--muted);font-variant-numeric:tabular-nums}
+  .plist{height:328px;overflow-y:auto;overscroll-behavior:contain;position:relative}
+  .plist::-webkit-scrollbar{width:9px}
+  .plist::-webkit-scrollbar-thumb{background:#d3d9e1;border-radius:9px;border:3px solid #fff}
+  .pspacer{position:absolute;left:0;top:0;width:1px}
+  .prows{position:absolute;left:0;top:0;right:0}
+  .row{position:absolute;left:0;right:0;height:48px;display:flex;align-items:center;gap:9px;
+       padding:0 10px;border-bottom:1px solid #f2f4f7;cursor:default}
+  .row.on{background:var(--accent-soft);box-shadow:inset 3px 0 0 var(--accent)}
+  .row .gl{width:38px;text-align:center;font-size:24px;line-height:1.35;flex:none;color:#1a202c;overflow:hidden}
+  .row .tx{min-width:0;flex:1;display:flex;flex-direction:column;line-height:1.25}
+  .row .tx b{font-size:11.5px;font-weight:520;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+             color:#1f2733;letter-spacing:-.005em}
+  .row .tx i{font-style:normal;font-size:10px;color:var(--muted);white-space:nowrap;overflow:hidden;
+             text-overflow:ellipsis}
+  .row .cp{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:10px;color:#9aa3af;flex:none}
+  .mis{color:var(--warn);font-weight:600}
+  .ghd{position:absolute;left:0;right:0;height:30px;display:flex;align-items:center;padding:0 11px;
+       font-size:9.5px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);
+       background:#f7f9fb;border-bottom:1px solid #eef1f5;white-space:nowrap;overflow:hidden}
+  .ghd.warn{color:var(--warn)}
+  .ghd b{color:#4a5568;margin-left:4px;font-weight:600}
+  .pfoot{border-top:1px solid var(--line);padding:6px 11px;font-size:10.5px;color:var(--muted);
+         display:flex;justify-content:space-between;gap:8px;background:#fbfcfd}
+  .pfoot .warn{color:var(--warn)}
+  .pfoot .warn{color:var(--warn)}
+  .pfoot kbd{font-family:inherit;background:#eef1f5;border-radius:4px;padding:0 4px;color:#4a5568}
+
+  /* ---------- footer ---------- */
+  footer{background:var(--panel);border-top:1px solid var(--line);padding:8px 18px;
+         display:flex;align-items:center;gap:10px;font-size:11.5px;color:var(--muted);flex-wrap:wrap}
+  footer .cps{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:11px;color:#4a5568;
+              white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:46vw}
+  footer input{flex:1;min-width:160px;font-size:12px;padding:5px 8px;border:1px solid var(--line);
+               border-radius:7px;background:#fff;color:var(--ink);outline:none;font-family:inherit}
+  footer .tag{background:#eef1f5;border-radius:5px;padding:1px 6px;color:#4a5568}
+  .hint{position:absolute;left:50%;bottom:14px;transform:translateX(-50%);font-size:11.5px;
+        color:#9aa3af;pointer-events:none;z-index:4;text-align:center;line-height:1.6}
+  .hint b{color:#6b7280;font-weight:520}
+</style>
+<!-- every installed family, aliased to CMF<n> through local(); generated by build_fonts.py -->
+<style id="faces">/*__FACES__*/</style>
+<style id="blockfaces">/*__BLOCKFACES__*/</style>
+</head>
+<body>
+<div class="app">
+  <header>
+    <h1>Combining mark stage</h1>
+    <nav class="pagenav" aria-label="pages"><a href="viewer.html" class="">atlas</a><a href="stage.html" class="on">stage</a><a href="painter.html" class="">painter</a></nav>
+    <label class="ctl">base
+      <input type="text" id="base" value="a" maxlength="4" spellcheck="false" aria-label="base character">
+    </label>
+    <div class="presets" id="presets"></div>
+    <label class="ctl">size <input type="range" id="size" min="90" max="330" step="2" value="190"></label>
+    <label class="ctl">font <select id="basefont">
+      <option value="">auto — coverage order</option>
+      <option value="Gentium Plus">Gentium Plus</option>
+      <option value="Arial Unicode MS">Arial Unicode MS</option>
+      <option value="Code2000">Code2000</option>
+      <option value="PingFang SC">PingFang SC</option>
+      <option value="Plangothic P2">Plangothic P2</option>
+      <option value="Unifont">Unifont</option>
+    </select></label>
+    <div class="spacer"></div>
+    <button id="helpbtn" title="controls">?</button>
+    <button id="undo">undo</button>
+    <button id="clear">clear</button>
+    <button id="copy" class="primary">copy text</button>
+  </header>
+
+  <main id="stage">
+    <div id="art"><div class="layer" id="lComm"></div><div class="layer" id="lPrev"></div></div>
+    <div class="flash" id="flash"></div>
+  <div id="help" hidden>
+    <h3>Controls</h3>
+    <ul>
+      <li><b>Hover</b> a side of the letter — right, left, above or below — to choose where the mark goes.</li>
+      <li><b>Scroll</b> over the stage or the list to change the grey ghost mark.</li>
+      <li><b>Right-click</b> to attach the highlighted mark. Repeat to stack.</li>
+      <li><b>Left-drag</b> moves the letter; <b>double-click</b> recentres it.</li>
+      <li><b>↑ ↓</b> choose · <b>Enter</b> attach · <b>Backspace</b> undo · <b>Esc</b> hides the list.</li>
+    </ul>
+  </div>
+    <div class="hint" id="hint">move to a side of the letter — scroll the list to change the ghost — <b>right-click</b> to attach</div>
+  </main>
+
+  <footer>
+    <span class="tag" id="count">0 marks</span>
+    <span class="cps" id="cps"></span>
+    <input id="out" readonly spellcheck="false" aria-label="resulting text">
+  </footer>
+</div>
+
+<div id="picker">
+  <div class="phead"><b id="pzone">right</b><span id="pcount"></span></div>
+  <div class="plist" id="plist"><div class="pspacer" id="pspacer"></div><div class="prows" id="prows"></div></div>
+  <div class="pfoot"><span id="pnote">scroll or ↑↓ to choose</span><span><kbd>right-click</kbd> attach · <kbd>esc</kbd> hide</span></div>
+</div>
+
+<script>
+const DATA  = /*__DATA__*/;
+const FONTS = /*__FONTS__*/;
+const BLOCKS = /*__BLOCKS__*/;
+const COVER = FONTS.cover;
+const FONTLIST = FONTS.fonts;
+const BASES = FONTS.script_bases || {};
+const BLOCK_BASES = FONTS.block_bases || {};
+
+const ZWSP = '\u200B';
+const DOTTED = '\u25CC';
+const ROW = 48, GHD = 30;
+
+/* ---------- model ---------- */
+const ALL = {};
+for (const [k, v] of Object.entries(DATA.overlay)) ALL[k] = v;
+for (const [k, v] of Object.entries(DATA.spacing)) ALL[k] = v;
+
+const S = {
+  base: 'a',
+  marks: { left: [], attached: [], right: [] },
+  zone: 'right',
+  sel: -1,
+  items: [],
+  stack: '',
+  size: 190,
+  baseFont: '',
+  pan: { x: 0, y: 0 },
+};
+
+const ch = k => String.fromCodePoint(parseInt(k, 16));
+const hex = k => 'U+' + k;
+const esc = s => s.replace(/&/g, '&amp;').replace(/</g, '&lt;');
+
+/* ---------- script ----------
+   A mark only attaches to a base in the same script; across a script boundary
+   the shaper inserts a dotted circle instead. Knowing which script a mark
+   belongs to lets the list put the ones that will actually attach on top. */
+const SCRIPTS = ['Devanagari','Bengali','Gurmukhi','Gujarati','Oriya','Tamil','Telugu','Kannada',
+  'Malayalam','Sinhala','Thai','Lao','Tibetan','Myanmar','Khmer','Mongolian','Arabic','Hebrew',
+  'Syriac','Thaana','NKo','Samaritan','Greek','Cyrillic','Armenian','Georgian','Ethiopic','Cherokee',
+  'Hiragana','Katakana','Hangul','Bopomofo','Latin','Balinese','Javanese','Sundanese','Batak',
+  'Buginese','Tai Tham','Tai Viet','Cham','Kayah Li','Rejang','Saurashtra','Syloti Nagri',
+  'Meetei Mayek','Lepcha','Ol Chiki','Vai','Bamum','Tifinagh','Coptic','Glagolitic','Runic','Ogham',
+  'Phags-pa','Sharada','Takri','Khojki','Khudawadi','Grantha','Newa','Tirhuta','Siddham','Modi',
+  'Ahom','Dogra','Nandinagari','Zanabazar','Soyombo','Marchen','Gondi','Makasar','Medefaidrin',
+  'Kawi','Nag Mundari','SignWriting','Egyptian Hieroglyphs','Anatolian','Cuneiform','Toto','Vithkuqi',
+  'Old Turkic','Old Hungarian','Old Italic','Old Persian','Osage','Hanifi Rohingya','Mandaic',
+  'Manichaean','Avestan','Carian','Lycian','Lydian','Phoenician','Imperial Aramaic','Elymaic',
+  'Chorasmian','Kaithi','Kharoshthi','Brahmi','Bhaiksuki','Masaram','Gunjala'];
+
+const RANGES = [
+  ['Latin', [[0x41, 0x5A], [0x61, 0x7A], [0xC0, 0x24F], [0x1E00, 0x1EFF], [0xA720, 0xA7FF]]],
+  ['Greek', [[0x370, 0x3FF], [0x1F00, 0x1FFF]]],
+  ['Cyrillic', [[0x400, 0x52F]]],
+  ['Armenian', [[0x530, 0x58F]]],
+  ['Hebrew', [[0x590, 0x5FF]]],
+  ['Arabic', [[0x600, 0x6FF], [0x750, 0x77F], [0x8A0, 0x8FF], [0xFB50, 0xFDFF], [0xFE70, 0xFEFF]]],
+  ['Syriac', [[0x700, 0x74F]]],
+  ['Thaana', [[0x780, 0x7BF]]],
+  ['NKo', [[0x7C0, 0x7FF]]],
+  ['Devanagari', [[0x900, 0x97F], [0xA8E0, 0xA8FF]]],
+  ['Bengali', [[0x980, 0x9FF]]],
+  ['Gurmukhi', [[0xA00, 0xA7F]]],
+  ['Gujarati', [[0xA80, 0xAFF]]],
+  ['Oriya', [[0xB00, 0xB7F]]],
+  ['Tamil', [[0xB80, 0xBFF]]],
+  ['Telugu', [[0xC00, 0xC7F]]],
+  ['Kannada', [[0xC80, 0xCFF]]],
+  ['Malayalam', [[0xD00, 0xD7F]]],
+  ['Sinhala', [[0xD80, 0xDFF]]],
+  ['Thai', [[0xE00, 0xE7F]]],
+  ['Lao', [[0xE80, 0xEFF]]],
+  ['Tibetan', [[0xF00, 0xFFF]]],
+  ['Myanmar', [[0x1000, 0x109F]]],
+  ['Georgian', [[0x10A0, 0x10FF]]],
+  ['Hangul', [[0x1100, 0x11FF], [0x3130, 0x318F], [0xAC00, 0xD7AF]]],
+  ['Ethiopic', [[0x1200, 0x137F]]],
+  ['Cherokee', [[0x13A0, 0x13FF]]],
+  ['Khmer', [[0x1780, 0x17FF]]],
+  ['Mongolian', [[0x1800, 0x18AF]]],
+  ['Hiragana', [[0x3040, 0x309F]]],
+  ['Katakana', [[0x30A0, 0x30FF]]],
+  ['CJK', [[0x3400, 0x4DBF], [0x4E00, 0x9FFF], [0xF900, 0xFAFF]]],
+];
+
+function scriptOfCp(cp) {
+  for (const [name, rs] of RANGES) {
+    for (const [a, b] of rs) if (cp >= a && cp <= b) return name;
+  }
+  return '*';
+}
+function scriptOfBlock(block) {
+  if (/^Combining (Diacritical Marks|Half Marks)/.test(block)) return '*';
+  for (const s of SCRIPTS) if (block.includes(s)) return s;
+  return block;   // unrecognised: its own group, never matches a base script
+}
+const baseScript = () => scriptOfCp(S.base.codePointAt(0));
+
+/* A mark is drawn relative to a base of its own script. Previewing a Kannada
+   vowel sign on a Latin `a` only ever produces a dotted circle, so the list
+   uses a plain letter from the mark's script instead. */
+const SAMPLE = {
+  Latin: 'a', Greek: '\u03B1', Cyrillic: '\u0434', Armenian: '\u0561', Hebrew: '\u05D0',
+  Arabic: '\u0628', Syriac: '\u0710', Thaana: '\u0780', NKo: '\u07CA',
+  Devanagari: '\u0915', Bengali: '\u0995', Gurmukhi: '\u0A15', Gujarati: '\u0A95',
+  Oriya: '\u0B15', Tamil: '\u0B95', Telugu: '\u0C15', Kannada: '\u0C95',
+  Malayalam: '\u0D15', Sinhala: '\u0D9A', Thai: '\u0E01', Lao: '\u0E81',
+  Tibetan: '\u0F40', Myanmar: '\u1000', Georgian: '\u10D0', Hangul: '\uAC00',
+  Ethiopic: '\u1200', Cherokee: '\u13A0', Khmer: '\u1780', Mongolian: '\u1820',
+  Hiragana: '\u3042', Katakana: '\u30A2', CJK: '\u5B57',
+};
+const sampleFor = block => BLOCK_BASES[block] || BASES[scriptOfBlock(block)] || SAMPLE[scriptOfBlock(block)] || 'a';
+const slug = v => v.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+const blockFont = block => Object.prototype.hasOwnProperty.call(BLOCKS.by_block, block)
+  ? BLOCKS.by_block[block] : null;
+
+/* Font families usually name their script: "Noto Sans Kannada",
+   "Kohinoor Devanagari". Reading that name gives a base letter from the same
+   face as the mark, which is what makes the preview actually attach. */
+/* Only aliases where the name actually names the script of the glyph.
+   Pan-Unicode coverers (Plangothic, HanaMin, Sun-Ext, BabelStone Han) name
+   their *coverage*, not a script — mapping those to CJK would preview a
+   Tagalog mark on a Chinese character. */
+const FONT_ALIAS = {
+  hindi: 'Devanagari', marathi: 'Devanagari', sanskrit: 'Devanagari',
+  bangla: 'Bengali', burmese: 'Myanmar', kana: 'Katakana',
+};
+function scriptOfFont(family) {
+  if (!family) return null;
+  const clean = v => ' ' + String(v).toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim() + ' ';
+  const n = clean(family);
+  const found = [];
+  for (const s of Object.keys(BASES)) {
+    if (n.includes(clean(s))) found.push({ s, len: s.length });
+  }
+  for (const [a, s] of Object.entries(FONT_ALIAS)) {
+    if (BASES[s] && n.includes(clean(a))) found.push({ s, len: a.length });
+  }
+  if (!found.length) return null;
+  found.sort((a, b) => b.len - a.len);
+  return found[0].s;
+}
+
+/* first non-pixel covering family whose name identifies a script */
+function fontBase(key) {
+  for (const i of (COVER[key] || [])) {
+    const f = FONTLIST[i];
+    if (f.bitmap) continue;
+    const s = scriptOfFont(f.family);
+    if (s && BASES[s]) return { ch: BASES[s], script: s, family: f.family };
+  }
+  return null;
+}
+const mismatched = e => {
+  const s = scriptOfBlock(e.block);
+  return s !== '*' && s !== baseScript();
+};
+
+/* ---------- font resolution ---------- */
+/* Apple's "Sangam" faces are legacy designs — Devanagari in Sangam MN draws
+   the headstroke detached from the letter body. Prefer the modern ones. */
+function faceQuality(f) {
+  const n = f.family.toLowerCase();
+  if (/^kohinoor/.test(n)) return 0;
+  if (/^(itf|noto sans|noto serif)/.test(n)) return 1;
+  if (/sangam/.test(n)) return 3;
+  return 1;
+}
+
+/* Families that carry the *letters* of a script, not just its marks — this is
+   what the base character needs. Counts come from build_fonts.py. */
+function scriptFonts(script) {
+  if (!script || script === '*') return [];
+  return FONTS.fonts
+    .map((f, i) => ({ i, n: (f.scripts || {})[script] || 0 }))
+    .filter(x => x.n >= 4)
+    .sort((a, b) => b.n - a.n
+      || faceQuality(FONTS.fonts[a.i]) - faceQuality(FONTS.fonts[b.i])
+      || (FONTS.fonts[a.i].sys ? 0 : 1) - (FONTS.fonts[b.i].sys ? 0 : 1))
+    .slice(0, 8)
+    .map(x => x.i);
+}
+
+/* A mark is drawable only if some installed family carries it. The families
+   are reachable through the CMF<n> aliases, because a browser cannot be
+   pointed at a font that is merely installed.
+
+   The stack must also cover the BASE, otherwise the base and its mark land in
+   two different fonts and the mark loses its attachment. Which family covers
+   what is asked of the renderer itself: a family that lacks a glyph falls back
+   to the same font as a bare fallback would, so identical metrics mean the
+   glyph is missing. */
+const HAS = new Map();
+const mctx = document.createElement('canvas').getContext('2d');
+function metricsOf(font, s) {
+  mctx.font = `40px ${font}`;
+  const m = mctx.measureText(s);
+  return `${m.width}|${m.actualBoundingBoxAscent}|${m.actualBoundingBoxDescent}`;
+}
+function fontHas(i, s) {
+  const key = i + ':' + s;
+  let v = HAS.get(key);
+  if (v === undefined) {
+    v = metricsOf(`"CMF${i}", monospace`, s) !== metricsOf('monospace', s);
+    HAS.set(key, v);
+  }
+  return v;
+}
+
+/* `chars` are real characters, base first. */
+function stackFor(chars, scriptHint) {
+  const uniq = [...new Set(chars)];
+  const key = c => c.codePointAt(0).toString(16).toUpperCase().padStart(4, '0');
+  const cands = new Set();
+  for (const c of uniq) for (const i of (COVER[key(c)] || [])) cands.add(i);
+  for (const i of scriptFonts(scriptHint || baseScript())) cands.add(i);
+
+  const sc = scriptHint || baseScript();
+  const named = f => (sc !== '*' && f.family.toLowerCase().includes(sc.toLowerCase())) ? 0 : 1;
+  /* A pixel face covers everything, so it always scores best on coverage and
+     would turn every mark into a barcode. Keep it only if nothing else has ink. */
+  const hasSome = i => uniq.some(c => fontHas(i, c));
+  let pool = [...cands].filter(i => !FONTS.fonts[i].bitmap && hasSome(i));
+  if (!pool.length) pool = [...cands];
+
+  const scored = pool.map(i => {
+    let n = 0;
+    for (const c of uniq) if (fontHas(i, c)) n++;
+    const f = FONTS.fonts[i];
+    return { i, n, nm: named(f), q: faceQuality(f), sys: f.sys ? 0 : 1 };
+  });
+  // covers more of the string first; then a face named for the base's script;
+  // then a well-drawn one; then a system face; then the dataset's own ranking
+  scored.sort((a, b) => b.n - a.n || a.nm - b.nm || a.q - b.q || a.sys - b.sys || a.i - b.i);
+
+  /* single quotes: this string is injected into a style="..." attribute, and
+     double quotes would terminate it — leaving the row with no font at all and
+     every mark falling back to a .notdef bar */
+  const chain = scored.slice(0, 6).map(x => `'CMF${x.i}'`);
+  const pre = S.baseFont ? [`'${S.baseFont}'`] : [];
+  const seen = new Set(), out = [];
+  for (const f of [...pre, ...chain]) {
+    if (!seen.has(f)) { seen.add(f); out.push(f); }
+  }
+  return out.concat(["'Gentium Plus'", "'Arial Unicode MS'", "'PingFang SC'", 'serif']).join(',');
+}
+
+/* ---------- string construction ----------
+   text = ZWSP + left* + base + attached* + right*
+
+   The order is deliberate: every group before the cursor has zero advance
+   (left marks and attached marks), so appending to any group never moves
+   anything that is already drawn. That is what lets the ghost layer be the
+   same string with one extra character, with no measurement at all. */
+function parts(extra) {
+  const L = S.marks.left.map(ch).join('');
+  const A = S.marks.attached.map(ch).join('');
+  const R = S.marks.right.map(ch).join('');
+  const out = [];
+  out.push({ t: L ? ZWSP + L : '' });
+  if (extra && extra.zone === 'left') out.push({ t: ch(extra.key), cand: true });
+  out.push({ t: S.base });
+  out.push({ t: A });
+  if (extra && (extra.zone === 'above' || extra.zone === 'below')) out.push({ t: ch(extra.key), cand: true });
+  out.push({ t: R });
+  if (extra && extra.zone === 'right') out.push({ t: ch(extra.key), cand: true });
+  return out.filter(p => p.t);
+}
+
+function fullText() {
+  return parts(null).map(p => p.t).join('');
+}
+
+/* ---------- render ---------- */
+const stage = document.getElementById('stage');
+const art = document.getElementById('art');
+const lComm = document.getElementById('lComm');
+const lPrev = document.getElementById('lPrev');
+const measure = document.createElement('canvas').getContext('2d');
+
+/* the base sits at the layer origin: everything before it has zero advance */
+function placeArt() {
+  measure.font = `${S.size}px ${S.stack}`;
+  const bw = measure.measureText(S.base).width || S.size * 0.6;
+  art.style.left = Math.round(stage.clientWidth / 2 - bw / 2 + S.pan.x) + 'px';
+  art.style.top = Math.round(stage.clientHeight * 0.60 - S.size * 0.9 + S.pan.y) + 'px';
+}
+
+function render() {
+  const cps = [S.base, ...[...S.marks.left, ...S.marks.attached, ...S.marks.right].map(ch)];
+  S.stack = stackFor(cps);
+  const candEntry = (S.sel >= 0 && S.items[S.sel] && !S.items[S.sel].head)
+    ? S.items[S.sel].e : null;
+  const bi = candEntry ? blockFont(candEntry.block) : null;
+  if (bi !== null) S.stack = `'BF${bi}',` + S.stack;
+  art.style.fontFamily = S.stack;
+  art.style.fontSize = S.size + 'px';
+  art.style.lineHeight = '1.2';
+
+  lComm.textContent = fullText();
+
+  const cand = (S.sel >= 0 && S.items[S.sel] && !S.items[S.sel].head)
+    ? { key: S.items[S.sel].k, zone: S.zone } : null;
+  lPrev.textContent = cand ? parts(cand).map(p => p.t).join('') : '';
+
+  placeArt();
+
+  markZone(S.zone);
+  syncFooter();
+  updateHint();
+}
+
+/* ---------- geometry of the base glyph ---------- */
+/* The four sides are signalled by the cursor and by the ghost itself; painted
+   guides would sit exactly where a mark is about to appear. */
+function markZone(z) {
+  stage.style.cursor = z === 'left' ? 'w-resize'
+    : z === 'right' ? 'e-resize'
+    : z === 'above' ? 'n-resize'
+    : z === 'below' ? 's-resize'
+    : 'crosshair';
+}
+
+/* the ink box of the base glyph, not its line box — the bars should hug the
+   letter, not the leading */
+function baseRect() {
+  const node = lComm.firstChild;
+  if (!node) return null;
+  const L = S.marks.left.map(ch).join('');
+  const start = (L ? 1 : 0) + L.length;
+  let box = null;
+  try {
+    const r = document.createRange();
+    r.setStart(node, start);
+    r.setEnd(node, start + S.base.length);
+    box = r.getBoundingClientRect();
+  } catch (_) {}
+  if (!box || (!box.width && !box.height)) {
+    const a = art.getBoundingClientRect();
+    box = { left: a.left, top: a.top, width: S.size * 0.5, height: S.size * 0.7 };
+  }
+  const m = measure.measureText(S.base);
+  if (m.actualBoundingBoxAscent == null || !m.fontBoundingBoxAscent) return box;
+  const lh = 1.2 * S.size;
+  const baseline = box.top + (lh - (m.fontBoundingBoxAscent + m.fontBoundingBoxDescent)) / 2
+                 + m.fontBoundingBoxAscent;
+  const left = box.left - m.actualBoundingBoxLeft;
+  const right = box.left + m.actualBoundingBoxRight;
+  const top = baseline - m.actualBoundingBoxAscent;
+  const bottom = baseline + m.actualBoundingBoxDescent;
+  if (right <= left || bottom <= top) return box;
+  return { left, top, width: right - left, height: bottom - top };
+}
+
+function zoneAt(mx, my) {
+  const r = baseRect();
+  if (!r) return 'right';
+  const cx = r.left + r.width / 2, cy = r.top + r.height / 2;
+  const dx = mx - cx, dy = my - cy;
+  const nx = dx / Math.max(r.width / 2, 24);
+  const ny = dy / Math.max(r.height / 2, 24);
+  if (Math.abs(nx) >= Math.abs(ny)) return dx >= 0 ? 'right' : 'left';
+  return dy >= 0 ? 'below' : 'above';
+}
+
+
+/* ---------- candidates ---------- */
+function candidates(zone) {
+  const out = [];
+  for (const k in ALL) {
+    const e = ALL[k];
+    if (!e.path) continue;                       // invisible by definition
+    if (zone === 'right') {
+      if (e.type !== 'spacing') continue;
+    } else {
+      if (e.type !== 'overlay') continue;
+      if (zone === 'above' && e.band !== 'above') continue;
+      if (zone === 'below' && e.band !== 'below') continue;
+    }
+    out.push({ k, e });
+  }
+  return out;
+}
+
+function buildItems(zone) {
+  const list = candidates(zone);
+  const universal = [], block = [], none = [];
+  for (const x of list) {
+    if (x.e.displayable) universal.push(x);
+    else if (COVER[x.k]) block.push(x);
+    else none.push(x);
+  }
+  const byCp = (a, b) => a.e.cp - b.e.cp;
+  const rank = x => mismatched(x.e) ? 1 : 0;
+  universal.sort((a, b) => rank(a) - rank(b) || byCp(a, b));
+  block.sort((a, b) => (a.e.block < b.e.block ? -1 : a.e.block > b.e.block ? 1 : byCp(a, b)));
+  none.sort(byCp);
+
+  const items = [];
+  const push = (head, arr, warn) => {
+    if (!arr.length) return;
+    items.push({ head, n: arr.length, warn });
+    for (const x of arr) items.push(x);
+  };
+  push('universal · normal text font', universal, false);
+  push('block-specific · needs a script font', block, false);
+  push('no font here · invisible', none, true);
+  return items;
+}
+
+/* ---------- picker ---------- */
+const picker = document.getElementById('picker');
+const plist = document.getElementById('plist');
+const prows = document.getElementById('prows');
+const pspacer = document.getElementById('pspacer');
+
+/* park the list beside the letter, never on top of it — an open list that
+   covers the letter also blocks the pointer from reaching the other sides */
+/* Ink extent of what is actually painted — the committed string plus the grey
+   ghost — in page coordinates. The list is parked outside this, not outside the
+   letter's own box, so a tall stack or a wide spacing mark never ends up under
+   the panel. */
+function inkExtent() {
+  const box = lComm.getBoundingClientRect();
+  if (!box.height) return null;
+  measure.font = `${S.size}px ${S.stack}`;
+
+  const committed = lComm.textContent || S.base;
+  const ghost = lPrev.textContent || '';
+  const m1 = measure.measureText(committed);
+  if (m1.actualBoundingBoxAscent == null || !m1.fontBoundingBoxAscent) return null;
+
+  const lh = 1.2 * S.size;
+  const baseline = box.top + (lh - (m1.fontBoundingBoxAscent + m1.fontBoundingBoxDescent)) / 2
+                 + m1.fontBoundingBoxAscent;
+  const pen = box.left;
+
+  let L = pen - m1.actualBoundingBoxLeft;
+  let R = pen + m1.actualBoundingBoxRight;
+  let T = baseline - m1.actualBoundingBoxAscent;
+  let B = baseline + m1.actualBoundingBoxDescent;
+
+  if (ghost) {
+    const m2 = measure.measureText(ghost);
+    L = Math.min(L, pen - m2.actualBoundingBoxLeft);
+    R = Math.max(R, pen + m2.actualBoundingBoxRight);
+    T = Math.min(T, baseline - m2.actualBoundingBoxAscent);
+    B = Math.max(B, baseline + m2.actualBoundingBoxDescent);
+  }
+  /* the shaped run can be wider than measureText suggests — a dotted circle
+     inserted for a base-less mark is not in the string at all — so fold in the
+     advance boxes the layout actually produced */
+  const r1 = lComm.getBoundingClientRect();
+  const r2 = lPrev.textContent ? lPrev.getBoundingClientRect() : null;
+  L = Math.min(L, r1.left, r2 ? r2.left : Infinity);
+  R = Math.max(R, r1.right, r2 ? r2.right : -Infinity);
+  T = Math.min(T, r1.top, r2 ? r2.top : Infinity);
+  B = Math.max(B, r1.bottom, r2 ? r2.bottom : -Infinity);
+
+  if (!(R > L && B > T)) return null;
+  return { left: L, right: R, top: T, bottom: B };
+}
+
+function selOffset() {
+  let y = 0;
+  for (let i = 0; i < S.sel && i < S.items.length; i++) y += S.items[i].head ? GHD : ROW;
+  if (S.sel >= 0 && S.items[S.sel] && !S.items[S.sel].head) y += ROW / 2;
+  return y - (plist.scrollTop || 0);
+}
+
+function placePicker(mx, my, zone) {
+  /* park the list beside the letter, never on top of it — an open list that
+     covers the letter also blocks the pointer from reaching the other sides */
+  const r0 = baseRect();
+  const ex = inkExtent() || r0;
+  const W = 296, H = 424, gap = 30, pad = 10;
+  let left, top;
+  if (r0 && ex) {
+    /* The letter decides the side; the painted extent decides the distance, so
+       the list clears the ghost by `pad + gap` however far the tint reaches.
+       Moving outward from the cursor walks straight into the list. */
+    const cursorRight = mx >= r0.left + r0.width / 2;
+    if (cursorRight) {
+      left = Math.max(ex.right + pad + gap, mx + 26);
+      if (left + W > innerWidth - 10) left = mx + 26;
+      if (left + W > innerWidth - 10) left = ex.left - W - pad - gap;
+    } else {
+      left = Math.min(ex.left - W - pad - gap, mx - W - 26);
+      if (left < 8) left = mx - W - 26;
+      if (left < 8) left = ex.right + pad + gap;
+    }
+    /* line the highlighted row up with the cursor, so walking into the list
+       does not jump the selection to whatever happens to be under the pointer */
+    top = my - selOffset();
+  } else {
+    left = mx + 26; top = my - 30;
+  }
+  if (left < 8) left = 8;
+  if (left + W > innerWidth - 10) left = innerWidth - W - 10;
+  if (top < 8) top = 8;
+  if (top + H > innerHeight - 10) top = innerHeight - H - 10;
+  picker.style.left = left + 'px';
+  picker.style.top = top + 'px';
+}
+
+function openPicker(mx, my, zone) {
+  S.zone = zone;
+  S.items = buildItems(zone);
+  S.sel = S.items.findIndex(x => !x.head);
+
+  document.getElementById('pzone').textContent = zone;
+  const total = S.items.filter(x => !x.head).length;
+  const allMis = total > 0 && S.items.filter(x => !x.head).every(x => mismatched(x.e));
+  const pc = document.getElementById('pcount');
+  pc.textContent = `${total} mark${total === 1 ? '' : 's'}` +
+    (allMis ? ' · none in this script' : '');
+  pc.style.color = allMis ? 'var(--warn)' : '';
+
+  plist.scrollTop = 0;
+  paintList();
+  picker.classList.add('on');
+
+  const note = document.getElementById('pnote');
+  const nRight = S.marks.right.length;
+  if (zone === 'right' && nRight > 0) {
+    note.innerHTML = '<span class="warn">spacing marks do not stack — copy ' + (nRight + 1) +
+      ' needs its own base</span>';
+  } else {
+    note.textContent = 'scroll or \u2191\u2193 to choose';
+  }
+
+  markZone(zone);
+  render();                       // paints the ghost first…
+  placePicker(mx, my, zone);      // …then parks the list clear of it
+}
+
+function paintList() {
+  const st = plist.scrollTop;
+  const h = plist.clientHeight || 328;
+  let first = 0, acc = 0;
+  // find the item index at scrollTop by walking heights (headers are shorter)
+  for (let i = 0; i < S.items.length; i++) {
+    const hh = S.items[i].head ? GHD : ROW;
+    if (acc + hh > st) { first = i; break; }
+    acc += hh;
+    first = i + 1;
+  }
+  first = Math.max(0, first - 2);
+
+  let y = 0;
+  for (let i = 0; i < first; i++) y += S.items[i].head ? GHD : ROW;
+
+  const frag = [];
+  let acc2 = y;
+  for (let i = first; i < S.items.length && acc2 < st + h + ROW * 3; i++) {
+    const it = S.items[i];
+    if (it.head) {
+      frag.push(`<div class="ghd ${it.warn ? 'warn' : ''}" style="top:${acc2}px">${esc(it.head)}<b>${it.n}</b></div>`);
+      acc2 += GHD;
+    } else {
+      const fb = fontBase(it.k);
+      const sb = fb ? fb.ch : sampleFor(it.e.block);
+      const sc = fb ? fb.script : scriptOfBlock(it.e.block);
+      const bi = blockFont(it.e.block);
+      const bcls = bi === null ? '' : ' bf-' + slug(it.e.block);
+      const stack = (bi === null ? '' : `'BF${bi}',`) + stackFor([sb, ch(it.k)], sc);
+      const fams = (COVER[it.k] || []).length;
+      const on = i === S.sel ? ' on' : '';
+      const mis = mismatched(it.e) ? '<span class="mis" title="different script from the base — the shaper will insert a dotted circle">≠</span> ' : '';
+      frag.push(`<div class="row${on}" data-i="${i}" style="top:${acc2}px">
+        <span class="gl${bcls}" style="font-family:${stack}" title="${fb ? esc(fb.family) + ' · ' + esc(fb.script) : 'no script in font name'}">${esc(sb)}${esc(ch(it.k))}</span>
+        <span class="tx"><b>${esc(it.e.name.replace(/^(COMBINING|CHARACTER)\s*/, ''))}</b>
+          <i>${mis}${esc(it.e.block)} · ${fams ? fams + ' font' + (fams === 1 ? '' : 's') : 'no font'}</i></span>
+        <span class="cp">${hex(it.k)}</span></div>`);
+      acc2 += ROW;
+    }
+  }
+  pspacer.style.height = totalHeight() + 'px';
+  prows.innerHTML = frag.join('');
+}
+
+function totalHeight() {
+  let h = 0;
+  for (const it of S.items) h += it.head ? GHD : ROW;
+  return h;
+}
+
+function indexAt(clientY) {
+  const r = plist.getBoundingClientRect();
+  let y = clientY - r.top + plist.scrollTop;
+  for (let i = 0; i < S.items.length; i++) {
+    const hh = S.items[i].head ? GHD : ROW;
+    if (y < hh) return S.items[i].head ? -1 : i;
+    y -= hh;
+  }
+  return -1;
+}
+
+function select(i, scroll) {
+  if (i < 0 || i >= S.items.length || S.items[i].head) return;
+  if (i === S.sel) return;
+  S.sel = i;
+  const row = prows.querySelector(`.row[data-i="${i}"]`);
+  if (row) {
+    prows.querySelectorAll('.row.on').forEach(el => el.classList.remove('on'));
+    row.classList.add('on');
+  } else {
+    paintList();
+  }
+  if (scroll) scrollToSel();
+  render();
+}
+
+function scrollToSel() {
+  let y = 0;
+  for (let i = 0; i < S.sel; i++) y += S.items[i].head ? GHD : ROW;
+  const h = S.items[S.sel].head ? GHD : ROW;
+  const top = plist.scrollTop, bot = top + plist.clientHeight;
+  if (y < top + 4) plist.scrollTop = y - 4;
+  else if (y + h > bot - 4) plist.scrollTop = y + h - plist.clientHeight + 4;
+}
+
+let rafPending = false;
+plist.addEventListener('scroll', () => {
+  if (rafPending) return;
+  rafPending = true;
+  requestAnimationFrame(() => {
+    rafPending = false;
+    paintList();
+  });
+});
+
+plist.addEventListener('pointermove', ev => {
+  const i = indexAt(ev.clientY);
+  if (i >= 0) select(i, false);
+});
+
+/* ---------- commit ---------- */
+function commit() {
+  if (!picker.classList.contains('on')) return;
+  const it = S.items[S.sel];
+  if (!it || it.head) return;
+  const k = it.k;
+  S.last = k;
+  if (S.zone === 'right') S.marks.right.push(k);
+  else if (S.zone === 'left') S.marks.left.push(k);
+  else S.marks.attached.push(k);
+
+  const f = document.getElementById('flash');
+  f.classList.add('on');
+  setTimeout(() => f.classList.remove('on'), 30);
+  render();
+  updateHint();
+}
+
+/* ---------- footer ---------- */
+function syncFooter() {
+  const t = fullText();
+  document.getElementById('out').value = t;
+  const n = S.marks.left.length + S.marks.attached.length + S.marks.right.length;
+  document.getElementById('count').textContent = n + (n === 1 ? ' mark' : ' marks');
+  document.getElementById('cps').textContent = [...t]
+    .map(c => 'U+' + c.codePointAt(0).toString(16).toUpperCase().padStart(4, '0'))
+    .join(' ');
+}
+
+function updateHint() {
+  const n = S.marks.left.length + S.marks.attached.length + S.marks.right.length;
+  const hint = document.getElementById('hint');
+  if (n === 0) {
+    hint.innerHTML = '<b>drag</b> to move · <b>double-click</b> to centre · hover a side · <b>scroll</b> to choose · <b>right-click</b> to attach · <b>?</b> for all controls';
+    return;
+  }
+  const e = S.last && ALL[S.last];
+  let msg = `${n} attached · right-click again to stack`;
+  if (e && e.type === 'spacing' && S.marks.right.length > 1) {
+    msg = `${n} attached · a spacing mark cannot follow another — copy ${S.marks.right.length} needs its own base`;
+  } else if (e && e.self_stack && e.self_stack.mode === 'overlap') {
+    msg = `${n} attached · copies overlap here — ${e.family || 'this font'} has no mark-to-mark attachment for it`;
+  }
+  hint.innerHTML = msg + ' — <b>esc</b> hides the list';
+}
+
+/* ---------- events ---------- */
+let lastZone = null, lastX = 0, lastY = 0;
+
+/* ---------- pan: left-drag moves the letter ---------- */
+let panning = false, panStart = null, panOrigin = null, panMoved = 0, panHadPicker = false;
+
+function clampPan() {
+  const cx = stage.clientWidth / 2 + S.pan.x;
+  const cy = stage.clientHeight * 0.6 + S.pan.y;
+  S.pan.x += Math.min(Math.max(cx, 70), stage.clientWidth - 70) - cx;
+  S.pan.y += Math.min(Math.max(cy, 70), stage.clientHeight - 70) - cy;
+}
+
+stage.addEventListener('pointerdown', ev => {
+  if (ev.button !== 0) return;              // left button only; right-click attaches
+  panning = true;
+  panMoved = 0;
+  panStart = { x: ev.clientX, y: ev.clientY };
+  panOrigin = { x: S.pan.x, y: S.pan.y };
+  panHadPicker = picker.classList.contains('on');
+  try { stage.setPointerCapture(ev.pointerId); } catch (_) {}
+  stage.style.cursor = 'grabbing';
+});
+
+stage.addEventListener('pointermove', ev => {
+  if (panning) {
+    const dx = ev.clientX - panStart.x, dy = ev.clientY - panStart.y;
+    panMoved = Math.max(panMoved, Math.hypot(dx, dy));
+    S.pan.x = panOrigin.x + dx;
+    S.pan.y = panOrigin.y + dy;
+    clampPan();
+    placeArt();
+    if (panHadPicker) placePicker(ev.clientX, ev.clientY, S.zone);
+    lastX = ev.clientX; lastY = ev.clientY;
+    return;
+  }
+  const r = baseRect();
+  const inside = r && ev.clientX > r.left - 2 && ev.clientX < r.left + r.width + 2
+                   && ev.clientY > r.top - 2 && ev.clientY < r.top + r.height + 2;
+  /* passing over the letter itself keeps the current side, so walking from one
+     side to the other does not rebuild the list half way across */
+  const z = inside ? S.zone : zoneAt(ev.clientX, ev.clientY);
+  markZone(z);
+  const open = picker.classList.contains('on');
+  if (!open || z !== lastZone) {
+    openPicker(ev.clientX, ev.clientY, z);
+    lastZone = z;
+  }
+  lastX = ev.clientX; lastY = ev.clientY;
+});
+
+function endPan(ev) {
+  if (!panning) return;
+  panning = false;
+  try { stage.releasePointerCapture(ev.pointerId); } catch (_) {}
+  const z = zoneAt(ev.clientX, ev.clientY);
+  if (panHadPicker && picker.classList.contains('on')) {
+    if (z !== S.zone) openPicker(ev.clientX, ev.clientY, z);
+    else { markZone(z); placePicker(ev.clientX, ev.clientY, z); }
+  } else {
+    markZone(z);
+  }
+  lastZone = z;
+}
+stage.addEventListener('pointerup', endPan);
+stage.addEventListener('pointercancel', endPan);
+
+/* wheel over the stage moves the highlight, so the list never has to be
+   reached with the pointer at all */
+let wheelAcc = 0, wheelAt = 0;
+stage.addEventListener('wheel', ev => {
+  if (!picker.classList.contains('on')) return;
+  ev.preventDefault();
+  const now = performance.now();
+  if (now - wheelAt > 180) wheelAcc = 0;        // a new gesture starts from zero
+  wheelAt = now;
+  const d = ev.deltaMode === 1 ? ev.deltaY * 16
+          : ev.deltaMode === 2 ? ev.deltaY * 400
+          : ev.deltaY;
+  wheelAcc += d;
+  if (Math.abs(wheelAcc) < 46) return;          // damped: about one step per 46px
+  const dir = wheelAcc > 0 ? 1 : -1;
+  wheelAcc = 0;
+  let i = S.sel + dir;
+  while (i >= 0 && i < S.items.length && S.items[i].head) i += dir;
+  if (i >= 0 && i < S.items.length) select(i, true);
+}, { passive: false });
+
+/* double-click recentres the letter */
+stage.addEventListener('dblclick', () => {
+  S.pan = { x: 0, y: 0 };
+  placeArt();
+  if (picker.classList.contains('on')) placePicker(lastX, lastY, S.zone);
+});
+
+stage.addEventListener('pointerleave', () => {
+  markZone(null);
+});
+
+document.addEventListener('contextmenu', ev => {
+  if (!picker.classList.contains('on')) return;
+  ev.preventDefault();
+  commit();
+});
+
+document.addEventListener('keydown', ev => {
+  if (ev.key === 'Escape') {
+    picker.classList.remove('on');
+    S.sel = -1;
+    lPrev.textContent = '';
+    markZone(null);
+    lastZone = null;
+    return;
+  }
+  if (!picker.classList.contains('on')) return;
+  if (ev.key === 'ArrowDown') {
+    ev.preventDefault();
+    let i = S.sel + 1;
+    while (i < S.items.length && S.items[i].head) i++;
+    if (i < S.items.length) select(i, true);
+  } else if (ev.key === 'ArrowUp') {
+    ev.preventDefault();
+    let i = S.sel - 1;
+    while (i >= 0 && S.items[i].head) i--;
+    if (i >= 0) select(i, true);
+  } else if (ev.key === 'Enter') {
+    ev.preventDefault();
+    commit();
+  } else if (ev.key === 'Backspace') {
+    ev.preventDefault();
+    undo();
+  }
+});
+
+function undo() {
+  if (S.marks.right.length) S.marks.right.pop();
+  else if (S.marks.attached.length) S.marks.attached.pop();
+  else if (S.marks.left.length) S.marks.left.pop();
+  else return;
+  render();
+  updateHint();
+}
+
+document.getElementById('helpbtn').onclick = () => {
+  const h = document.getElementById('help');
+  h.hidden = !h.hidden;
+};
+
+document.getElementById('undo').onclick = undo;
+document.getElementById('clear').onclick = () => {
+  S.marks = { left: [], attached: [], right: [] };
+  render();
+  updateHint();
+};
+
+document.getElementById('copy').onclick = () => {
+  const inp = document.getElementById('out');
+  inp.focus(); inp.select(); inp.setSelectionRange(0, 99999);
+  let ok = false;
+  try { ok = document.execCommand('copy'); } catch (_) {}
+  if (!ok && navigator.clipboard) navigator.clipboard.writeText(inp.value).catch(() => {});
+  const b = document.getElementById('copy');
+  const old = b.textContent;
+  b.textContent = 'copied';
+  setTimeout(() => { b.textContent = old; }, 1100);
+};
+
+const baseInput = document.getElementById('base');
+baseInput.addEventListener('input', () => {
+  const v = baseInput.value;
+  let c = v;
+  if (typeof Intl !== 'undefined' && Intl.Segmenter) {
+    const seg = new Intl.Segmenter(undefined, { granularity: 'grapheme' });
+    c = [...seg.segment(v)][0]?.segment || '';
+  } else {
+    c = [...v][0] || '';
+  }
+  if (!c) return;
+  S.base = c;
+  render();
+});
+
+document.getElementById('size').addEventListener('input', ev => {
+  S.size = +ev.target.value;
+  render();
+});
+document.getElementById('basefont').addEventListener('change', ev => {
+  S.baseFont = ev.target.value;
+  render();
+});
+
+const PRESETS = ['a', 'o', 'A', '好', 'あ', 'क', 'ع'];
+document.getElementById('presets').innerHTML = PRESETS
+  .map(c => `<button data-c="${c}">${c}</button>`).join('');
+document.getElementById('presets').addEventListener('click', ev => {
+  const b = ev.target.closest('button');
+  if (!b) return;
+  S.base = b.dataset.c;
+  baseInput.value = S.base;
+  render();
+});
+
+window.addEventListener('resize', render);
+
+/* ---------- boot ---------- */
+render();
+updateHint();
+</script>
+</body>
+</html>
