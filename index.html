@@ -14,8 +14,8 @@
   header{padding:20px 24px 14px;background:var(--panel);border-bottom:1px solid var(--line);
          position:sticky;top:0;z-index:20}
   h1{margin:0 0 4px;font-size:17px;font-weight:650;letter-spacing:-.01em}
-  .pagenav{display:inline-flex;gap:4px;align-items:center;vertical-align:middle}
-  .pagenav a{font:inherit;font-size:11.5px;text-decoration:none;color:var(--muted);
+  .pagenav{display:inline-flex;gap:4px;align-items:center;vertical-align:middle;border: 5px solid;border-color:#e0e0e0  #363636 #363636 #e0e0e0;border-radius: 0px;}
+  .pagenav a{font:inherit;font-size:20px;text-decoration:none;color:var(--muted);
       padding:4px 9px;border:1px solid var(--line);border-radius:7px;background:#fff;white-space:nowrap}
   .pagenav a:hover{border-color:var(--accent);color:var(--accent)}
   .pagenav a.on{background:var(--accent);border-color:var(--accent);color:#fff}
@@ -486,7 +486,7 @@ input.bf-ethiopic{font-family:'BF16'}
 <body>
 <header>
   <h1>Unicode combining marks — geometry atlas</h1>
-  <nav class="pagenav" aria-label="pages"><a href="viewer.html" class="on">atlas</a><a href="stage.html">stage</a><a href="painter.html">painter</a></nav>
+  <nav class="pagenav" aria-label="pages"><a href="index.html" class="on">atlas</a><a href="stage.html">stage</a><a href="painter.html">painter</a></nav>
   <div class="sub">UCD 15.1.0 · canvas N=1000 units/em · y-up · origin at pen position on the baseline</div>
   <div class="stats" id="stats"></div>
   <div class="controls">
