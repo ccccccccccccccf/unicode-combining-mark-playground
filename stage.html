@@ -2,43 +2,77 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%232b6cb0'/%3E%3Ctext x='16' y='24' font-size='23' text-anchor='middle' fill='%23ffffff'%3E%E2%97%8C%3C/text%3E%3C/svg%3E">
 <title>Combining mark stage</title>
 <style>
   :root{
     --bg:#f6f7f9; --panel:#ffffff; --line:#e2e5ea; --ink:#1a202c; --muted:#6b7280;
     --accent:#2b6cb0; --accent-soft:#e8f0fa; --warn:#b45309; --ok:#2f855a;
+    --shadow:0 1px 2px rgba(16,24,40,.05);
   }
   *{box-sizing:border-box}
   html,body{height:100%}
   body{margin:0;background:var(--bg);color:var(--ink);
        font:13px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",sans-serif;
        overflow:hidden}
-  .app{height:100vh;display:grid;grid-template-rows:auto 1fr auto}
+  .app{height:100vh;display:grid;grid-template-rows:auto auto 1fr auto}
 
-  /* ---------- bar ---------- */
-  header{background:var(--panel);border-bottom:1px solid var(--line);padding:9px 16px;
-         display:flex;align-items:center;gap:11px;flex-wrap:nowrap;overflow-x:auto;z-index:30}
+  /* ---------- bars ---------- */
+  header{background:var(--panel);padding:10px 18px 8px;
+         display:flex;align-items:center;gap:12px;flex-wrap:nowrap;overflow-x:auto;z-index:30}
   h1{margin:0;font-size:14px;font-weight:650;letter-spacing:-.01em;white-space:nowrap}
-  .pagenav{display:inline-flex;gap:4px;align-items:center;vertical-align:middle}
-  .pagenav a{font:inherit;font-size:11.5px;text-decoration:none;color:var(--muted);
-      padding:4px 9px;border:1px solid var(--line);border-radius:7px;background:#fff;white-space:nowrap}
-  .pagenav a:hover{border-color:var(--accent);color:var(--accent)}
-  .pagenav a.on{background:var(--accent);border-color:var(--accent);color:#fff}
-    .ctl{display:flex;align-items:center;gap:7px;font-size:12px;color:var(--muted)}
-  .ctl input[type=text]{width:52px;font-size:17px;text-align:center;padding:4px 2px;border:1px solid var(--line);
-      border-radius:7px;background:#fff;color:var(--ink);outline:none}
-  .ctl input[type=text]:focus{border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-soft)}
+  .toolbar{background:var(--panel);border-bottom:1px solid var(--line);padding:0 18px 9px;
+           display:flex;align-items:center;gap:9px;flex-wrap:wrap;z-index:29}
+  .grp{display:inline-flex;align-items:center;gap:6px;font-size:11.5px;color:var(--muted);white-space:nowrap}
+  .divider{width:1px;height:20px;background:var(--line);margin:0 3px}
+
+  .pagenav{display:inline-flex;gap:2px;align-items:center;padding:3px;background:#eef1f6;
+      border:1px solid #e4e8ee;border-radius:10px;vertical-align:middle}
+  .pagenav a{font:inherit;font-size:11.5px;font-weight:500;text-decoration:none;color:#5b6573;
+      padding:4px 11px;border-radius:7px;white-space:nowrap;transition:background .15s,color .15s,box-shadow .15s}
+  .pagenav a:hover{color:var(--accent);background:rgba(255,255,255,.65)}
+  .pagenav a.on{background:#fff;color:var(--accent);box-shadow:0 1px 3px rgba(16,24,40,.13),0 0 0 1px rgba(43,108,176,.07)}
+
+  .ctl{display:flex;align-items:center;gap:7px;font-size:12px;color:var(--muted)}
+  #base{width:44px;height:29px;font-size:15px;text-align:center;padding:2px 3px;
+      border:1px dashed #c7d0dc;border-radius:8px;background:#fff;color:var(--ink);outline:none;
+      transition:border-color .15s,box-shadow .15s,background .15s}
+  #base::placeholder{font-size:10px;letter-spacing:.02em;color:#a3abb7}
+  #base:focus{border-style:solid;border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-soft)}
+  #base.on{border-style:solid;border-color:var(--accent);background:var(--accent-soft)}
   .ctl input[type=range]{width:92px;accent-color:var(--accent)}
-  select{font:inherit;font-size:12px;padding:5px 7px;border:1px solid var(--line);border-radius:7px;
-         background:#fff;color:var(--ink);outline:none;max-width:190px}
-  select:focus{border-color:var(--accent)}
-  button{font:inherit;font-size:12px;padding:5px 11px;border:1px solid var(--line);border-radius:7px;
-         background:#fff;color:var(--ink);cursor:pointer}
-  button:hover{border-color:var(--accent);color:var(--accent)}
-  button.primary{background:var(--accent);border-color:var(--accent);color:#fff}
-  button.primary:hover{background:#2c5f97;color:#fff}
-  .presets{display:flex;gap:4px}
-  .presets button{padding:3px 8px;font-size:14px;line-height:1.2}
+  select{font:inherit;font-size:12px;padding:5px 8px;border:1px solid var(--line);border-radius:8px;
+         background:#fff;color:var(--ink);outline:none;max-width:190px;box-shadow:var(--shadow);
+         transition:border-color .15s,box-shadow .15s}
+  select:focus{border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-soft)}
+
+  button{font:inherit;font-size:12px;font-weight:500;display:inline-flex;align-items:center;
+         justify-content:center;gap:6px;padding:6px 12px;border:1px solid var(--line);border-radius:8px;
+         background:linear-gradient(#fff,#fbfcfe);color:var(--ink);cursor:pointer;white-space:nowrap;
+         box-shadow:var(--shadow);transition:border-color .15s,box-shadow .15s,background .15s,
+         transform .08s,color .15s}
+  button:hover{border-color:#c3d4e8;color:var(--accent);box-shadow:0 2px 9px rgba(43,108,176,.11)}
+  button:active{transform:translateY(1px);box-shadow:none}
+  button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+  button.primary{background:linear-gradient(#3579bd,#2767a8);border-color:#2767a8;color:#fff;
+      box-shadow:0 1px 2px rgba(39,103,168,.28),inset 0 1px 0 rgba(255,255,255,.18)}
+  button.primary:hover{background:linear-gradient(#3d84c9,#2b6cb0);border-color:#2b6cb0;color:#fff;
+      box-shadow:0 4px 14px rgba(43,108,176,.28)}
+  button.icon{padding:0;width:30px;height:30px;border-radius:8px}
+  button svg{display:block;flex:none}
+
+  .presets{display:inline-flex;gap:2px;padding:3px;background:#fff;border:1px solid var(--line);
+      border-radius:9px;box-shadow:var(--shadow)}
+  .presets button{width:30px;height:27px;padding:0;border:0;border-radius:6px;background:transparent;
+      box-shadow:none;font-size:15px;line-height:1;color:#39424f}
+  .presets button:hover{background:var(--accent-soft);color:var(--accent);box-shadow:none;transform:none}
+  .presets button.on{background:var(--accent);color:#fff;box-shadow:0 2px 6px rgba(43,108,176,.28)}
+
+  .seg{display:inline-flex;gap:2px;padding:3px;background:#eef1f6;border:1px solid #e4e8ee;border-radius:9px}
+  .seg button{border:0;background:transparent;box-shadow:none;padding:4px 10px;border-radius:6px;
+      font-size:11.5px;font-weight:500;color:#5b6573}
+  .seg button:hover{color:var(--accent);background:rgba(255,255,255,.6);box-shadow:none;transform:none}
+  .seg button.on{background:#fff;color:var(--accent);box-shadow:0 1px 3px rgba(16,24,40,.14)}
   .spacer{flex:1}
 
   /* ---------- stage ---------- */
@@ -56,11 +90,30 @@
      lets only the new mark, which has no ink under it, show through. */
   #lPrev{color:rgba(17,24,39,.45);mix-blend-mode:multiply;z-index:2;pointer-events:none}
 
+  /* ---------- multi-font compositor ----------
+     Each mark is drawn as its own <text> in a face that actually carries it,
+     positioned from the dataset's measured anchor. The base keeps the chosen
+     face, so a universal font can cover the letter while rarer marks borrow
+     the face that has them. */
+  #mlayer{position:absolute;inset:0;width:100%;height:100%;overflow:visible;
+          pointer-events:none;z-index:1;display:none}
+  #mlayer text{user-select:none;font-kerning:none}
+  #mscene{isolation:isolate}
+  /* Physics playground. Marks only accept pointer events while a physics
+     option is on, so normal editing keeps passing them through to the stage
+     for zone detection and panning. */
+  #mlayer.phys #mscene{pointer-events:auto}
+  #mlayer.phys .pm{pointer-events:auto;cursor:grab}
+  #mlayer.phys .pm:active{cursor:grabbing}
+  #gravgrp.off{opacity:.4}
+  #gravgrp.off input{pointer-events:none}
+
 
   #helpbtn{padding:3px 9px;font-size:13px;font-weight:600;line-height:1.3}
-  #help{position:fixed;right:18px;top:58px;z-index:70;width:330px;background:var(--panel);
+  #help{position:fixed;right:18px;top:100px;z-index:70;width:342px;background:var(--panel);
         border:1px solid var(--line);border-radius:11px;box-shadow:0 14px 38px rgba(20,25,35,.20);
         padding:13px 16px;font-size:12px;line-height:1.65;color:var(--ink)}
+  @media (max-width: 1000px) { #help { top: 148px; } }
   #help[hidden]{display:none}
   #help h3{margin:0 0 7px;font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:var(--accent)}
   #help ul{margin:0;padding-left:17px}
@@ -111,10 +164,14 @@
   footer{background:var(--panel);border-top:1px solid var(--line);padding:8px 18px;
          display:flex;align-items:center;gap:10px;font-size:11.5px;color:var(--muted);flex-wrap:wrap}
   footer .cps{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:11px;color:#4a5568;
-              white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:46vw}
+              white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:34vw}
   footer input{flex:1;min-width:160px;font-size:12px;padding:5px 8px;border:1px solid var(--line);
                border-radius:7px;background:#fff;color:var(--ink);outline:none;font-family:inherit}
-  footer .tag{background:#eef1f5;border-radius:5px;padding:1px 6px;color:#4a5568}
+  footer input:focus{border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-soft)}
+  .tag{background:#eef1f5;border-radius:5px;padding:2px 7px;color:#4a5568;white-space:nowrap}
+  .tag b{color:#2d3748;font-weight:600}
+  .tag.warn{background:#fdf0e3;color:var(--warn)}
+  .tag.ok{background:#e6f4ec;color:var(--ok)}
   .hint{position:absolute;left:50%;bottom:14px;transform:translateX(-50%);font-size:11.5px;
         color:#9aa3af;pointer-events:none;z-index:4;text-align:center;line-height:1.6}
   .hint b{color:#6b7280;font-weight:520}
@@ -493,38 +550,82 @@ input.bf-ethiopic{font-family:'BF16'}
   <header>
     <h1>Combining mark stage</h1>
     <nav class="pagenav" aria-label="pages"><a href="index.html" class="">atlas</a><a href="stage.html" class="on">stage</a><a href="painter.html" class="">painter</a></nav>
-    <label class="ctl">base
-      <input type="text" id="base" value="a" maxlength="4" spellcheck="false" aria-label="base character">
-    </label>
-    <div class="presets" id="presets"></div>
-    <label class="ctl">size <input type="range" id="size" min="90" max="330" step="2" value="190"></label>
-    <label class="ctl">font <select id="basefont">
-      <option value="">auto — coverage order</option>
-      <option value="Gentium Plus">Gentium Plus</option>
-      <option value="Arial Unicode MS">Arial Unicode MS</option>
-      <option value="Code2000">Code2000</option>
-      <option value="PingFang SC">PingFang SC</option>
-      <option value="Plangothic P2">Plangothic P2</option>
-      <option value="Unifont">Unifont</option>
-    </select></label>
     <div class="spacer"></div>
-    <button id="helpbtn" title="controls">?</button>
-    <button id="undo">undo</button>
-    <button id="clear">clear</button>
-    <button id="copy" class="primary">copy text</button>
+    <button id="helpbtn" class="icon" title="controls" aria-label="controls">?</button>
+    <button id="undo" title="undo the last mark">
+      <svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M6 4 3 7l3 3"/><path d="M3 7h6a4 4 0 0 1 0 8H6"/></svg>
+      undo</button>
+    <button id="clear" title="remove every mark">
+      <svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M3 5h10"/><path d="M6.5 5V3.5h3V5"/><path d="M5 5l.6 8.5h4.8L11 5"/></svg>
+      clear</button>
+    <button id="copy" class="primary">
+      <svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="5" width="8" height="8" rx="1.5"/><path d="M11 5V3.5A1.5 1.5 0 0 0 9.5 2h-6A1.5 1.5 0 0 0 2 3.5v6A1.5 1.5 0 0 0 3.5 11H5"/></svg>
+      copy text</button>
   </header>
+
+  <div class="toolbar">
+    <div class="presets" id="presets" aria-label="base letter presets"></div>
+    <input type="text" id="base" value="a" maxlength="8" spellcheck="false"
+           placeholder="type" aria-label="custom base character" title="type any single character">
+    <span class="divider"></span>
+    <label class="grp">size <input type="range" id="size" min="90" max="330" step="2" value="190"></label>
+    <label class="grp"><span id="fontlabel">primary font</span>
+      <select id="basefont">
+        <option id="fontauto" value="">auto — best face per mark</option>
+        <option value="Gentium Plus">Gentium Plus</option>
+        <option value="Arial Unicode MS">Arial Unicode MS</option>
+        <option value="Code2000">Code2000</option>
+        <option value="PingFang SC">PingFang SC</option>
+        <option value="Plangothic P2">Plangothic P2</option>
+        <option value="Unifont">Unifont</option>
+      </select></label>
+    <div class="seg" id="fontmode" role="group" aria-label="font mode">
+      <button data-mode="mono" title="one face for everything — real shaping, missing glyphs fall back or show a box">mono font</button>
+      <button data-mode="multi" class="on" title="base in the chosen face, every mark in a face that has it, collisions auto-stacked">multi font</button>
+    </div>
+    <span class="divider"></span>
+    <div class="seg" id="buildseg" role="group" aria-label="build mode">
+      <button id="pbuild" aria-pressed="false" title="show the mark list on hover — press B">build mode</button>
+    </div>
+    <div class="seg" id="pileseg" role="group" aria-label="pile marks">
+      <button id="ppile" aria-pressed="false" title="pile nonspacing marks on one spot instead of auto-stacking them">pile</button>
+    </div>
+    <div class="seg" id="physseg" role="group" aria-label="physics">
+      <button id="pgrav" aria-pressed="false" title="gravity pulls every mark down; the elastic tether always wins at distance">gravity</button>
+      <button id="pcol" aria-pressed="false" title="marks push each other apart instead of overlapping">collision</button>
+    </div>
+    <label class="grp off" id="gravgrp">pull <input type="range" id="grav" min="0" max="100" step="1" value="35"></label>
+    <div class="seg" id="hamseg" role="group" aria-label="spinning hammer">
+      <button id="phammer" aria-pressed="false" title="a spinning arm that knocks marks aside">hammer</button>
+    </div>
+    <label class="grp off" id="hamgrp">spin <input type="range" id="hamspeed" min="-360" max="360" step="5" value="140"></label>
+    <select id="rotmode" title="rotation mode">
+      <option value="none">rot locked</option>
+      <option value="elastic">rot elastic</option>
+      <option value="free">rot free</option>
+    </select>
+  </div>
 
   <main id="stage">
     <div id="art"><div class="layer" id="lComm"></div><div class="layer" id="lPrev"></div></div>
+    <svg id="mlayer" aria-hidden="true"><g id="mscene"></g></svg>
     <div class="flash" id="flash"></div>
   <div id="help" hidden>
     <h3>Controls</h3>
     <ul>
+      <li><b>Build mode</b> (<b>B</b>) turns the hover list on. With it off the stage stays calm — no panel jumps out — and you can just drag and play. It works together with gravity and collision, so marks can be added while they are moving.</li>
+      <li><b>Pile</b> puts every nonspacing mark on one spot instead of auto-stacking them. Turn <b>collision</b> on afterwards and the pile bursts apart. Spacing marks (<b>Mc</b>) still advance — only <b>Mn</b>/<b>Me</b> pile.</li>
+      <li><b>Hammer</b> spins an arm around the letter; <b>spin</b> sets its speed (negative reverses it). The arm sweeps marks aside and the elastic tethers pull them home again.</li>
       <li><b>Hover</b> a side of the letter — right, left, above or below — to choose where the mark goes.</li>
       <li><b>Scroll</b> over the stage or the list to change the grey ghost mark.</li>
       <li><b>Right-click</b> to attach the highlighted mark. Repeat to stack.</li>
       <li><b>Left-drag</b> moves the letter; <b>double-click</b> recentres it.</li>
       <li><b>↑ ↓</b> choose · <b>Enter</b> attach · <b>Backspace</b> undo · <b>Esc</b> hides the list.</li>
+      <li><b>Mono font</b> draws everything in one face — real shaping, but a mark that face lacks falls back elsewhere or becomes a box.</li>
+      <li><b>Multi font</b> keeps the base in the chosen face and gives each mark the face that actually has it; marks sharing a side are stacked so they never collide.</li>
+      <li><b>Gravity</b> pulls every mark down. The tether stiffens with distance, so the pull stretches but can never detach a mark — raise <b>pull</b> to stretch further.</li>
+      <li><b>Collision</b> makes marks push each other apart instead of overlapping; a pinned stack shivers and bursts. <b>Rotation</b> can be locked, elastic or free.</li>
+      <li><b>Drag a mark</b> (with any physics option on) to stretch its tether — release to snap it back. <b>Drag the background</b> to move the whole scene.</li>
     </ul>
   </div>
     <div class="hint" id="hint">move to a side of the letter — scroll the list to change the ghost — <b>right-click</b> to attach</div>
@@ -532,6 +633,7 @@ input.bf-ethiopic{font-family:'BF16'}
 
   <footer>
     <span class="tag" id="count">0 marks</span>
+    <span class="tag" id="fontstat"></span>
     <span class="cps" id="cps"></span>
     <input id="out" readonly spellcheck="false" aria-label="resulting text">
   </footer>
@@ -568,9 +670,14 @@ const S = {
   sel: -1,
   items: [],
   stack: '',
+  mode: 'multi',          // mono | multi
+  build: false,           // build mode: hover opens the mark list
+  pile: false,            // pile nonspacing marks at one spot instead of stacking
   size: 190,
   baseFont: '',
   pan: { x: 0, y: 0 },
+  multi: null,
+  monoPrimary: -1,
 };
 
 const ch = k => String.fromCodePoint(parseInt(k, 16));
@@ -753,8 +860,9 @@ function fontHas(i, s) {
   return v;
 }
 
-/* `chars` are real characters, base first. */
-function stackFor(chars, scriptHint) {
+/* `chars` are real characters, base first. Returns the CSS stack plus which
+   face actually carries the base — the mono badge reports that face. */
+function stackInfo(chars, scriptHint) {
   const uniq = [...new Set(chars)];
   const key = c => c.codePointAt(0).toString(16).toUpperCase().padStart(4, '0');
   const cands = new Set();
@@ -773,11 +881,16 @@ function stackFor(chars, scriptHint) {
     let n = 0;
     for (const c of uniq) if (fontHas(i, c)) n++;
     const f = FONTS.fonts[i];
-    return { i, n, nm: named(f), q: faceQuality(f), sys: f.sys ? 0 : 1 };
+    /* Gentium is the dataset's own drawing face for Latin/Greek/Cyrillic —
+       preferring it keeps the base and the marks in one design. */
+    return { i, n, nm: named(f), pref: /^gentium/i.test(f.family) ? 0 : 1,
+             q: faceQuality(f), sys: f.sys ? 0 : 1 };
   });
   // covers more of the string first; then a face named for the base's script;
-  // then a well-drawn one; then a system face; then the dataset's own ranking
-  scored.sort((a, b) => b.n - a.n || a.nm - b.nm || a.q - b.q || a.sys - b.sys || a.i - b.i);
+  // then Gentium for the shared Latin/Greek/Cyrillic design; then a well-drawn
+  // one; then a system face; then the dataset's own ranking
+  scored.sort((a, b) => b.n - a.n || a.nm - b.nm || a.pref - b.pref ||
+    a.q - b.q || a.sys - b.sys || a.i - b.i);
 
   /* single quotes: this string is injected into a style="..." attribute, and
      double quotes would terminate it — leaving the row with no font at all and
@@ -788,7 +901,93 @@ function stackFor(chars, scriptHint) {
   for (const f of [...pre, ...chain]) {
     if (!seen.has(f)) { seen.add(f); out.push(f); }
   }
-  return out.concat(["'Gentium Plus'", "'Arial Unicode MS'", "'PingFang SC'", 'serif']).join(',');
+  return {
+    css: out.concat(["'Gentium Plus'", "'Arial Unicode MS'", "'PingFang SC'", 'serif']).join(','),
+    primary: scored.length ? scored[0].i : -1,
+    faces: scored.slice(0, 6).map(x => x.i),
+  };
+}
+function stackFor(chars, scriptHint) { return stackInfo(chars, scriptHint).css; }
+
+/* ---------- per-mark face ----------
+   Multi-font mode gives every mark the face that actually draws it. A chosen
+   primary face is tried first; otherwise the dataset's own source family wins,
+   because `bbox`/`anchor` were measured in it. Embedded block faces come next,
+   then any installed face that carries the mark. A mark no face carries
+   returns null and is drawn from its vector. */
+const FONT_INDEX = new Map();
+FONTLIST.forEach((f, i) => { if (!FONT_INDEX.has(f.family)) FONT_INDEX.set(f.family, i); });
+
+function markFace(e) {
+  if (!e) return null;
+  const key = e.cp.toString(16).toUpperCase().padStart(4, '0');
+  /* A chosen primary face is tried first for the marks too: one universal
+     pack covers what it can, and only the marks it lacks borrow another face. */
+  if (S.baseFont) {
+    const ui = FONT_INDEX.get(S.baseFont);
+    if (ui !== undefined && fontHas(ui, ch(key))) {
+      return { i: ui, css: `'CMF${ui}'`, family: FONTLIST[ui].family };
+    }
+  }
+  const si = FONT_INDEX.get(e.family);
+  if (si !== undefined && !FONTLIST[si].bitmap) {
+    return { i: si, css: `'CMF${si}'`, family: FONTLIST[si].family };
+  }
+  const bi = blockFont(e.block);
+  if (bi !== null) {
+    return { bf: bi, css: `'BF${bi}'`, family: BLOCKS.fonts[bi].family };
+  }
+  const cov = COVER[key] || [];
+  const pick = cov.find(i => !FONTLIST[i].bitmap);
+  const any = pick !== undefined ? pick : cov[0];
+  if (any !== undefined) return { i: any, css: `'CMF${any}'`, family: FONTLIST[any].family };
+  return null;
+}
+
+/* The base is the one thing that should stay in a single, readable face: the
+   chosen family if the user picked one, otherwise the face the marks of that
+   script are drawn in. Gentium leads for the shared Latin/Greek/Cyrillic
+   design; other scripts use the family whose name identifies them. */
+const BASE_PREF = { Latin: 'Gentium Plus', Greek: 'Gentium Plus', Cyrillic: 'Gentium Plus' };
+
+function baseFace() {
+  if (S.baseFont) return { i: -1, css: `'${S.baseFont}'`, family: S.baseFont };
+  const sc = baseScript();
+  const prefName = BASE_PREF[sc];
+  const pref = prefName ? FONT_INDEX.get(prefName) : undefined;
+  if (pref !== undefined && fontHas(pref, S.base)) {
+    return { i: pref, css: `'CMF${pref}'`, family: FONTLIST[pref].family };
+  }
+  for (const i of scriptFonts(sc)) {
+    if (!FONTLIST[i].bitmap && fontHas(i, S.base)) {
+      return { i, css: `'CMF${i}'`, family: FONTLIST[i].family };
+    }
+  }
+  const cp = S.base.codePointAt(0) || 97;
+  const key = cp.toString(16).toUpperCase().padStart(4, '0');
+  let best = null;
+  for (const i of (COVER[key] || [])) {
+    const f = FONTLIST[i];
+    if (f.bitmap) continue;
+    const score = (scriptOfFont(f.family) === sc ? 0 : 6) + faceQuality(f) + (f.sys ? 0 : .5);
+    if (!best || score < best.score) best = { i, score };
+  }
+  if (best) return { i: best.i, css: `'CMF${best.i}'`, family: FONTLIST[best.i].family };
+  return { i: -1, css: `'Gentium Plus', 'Arial Unicode MS', serif`, family: 'system fallback' };
+}
+
+/* Ink metrics of the base at the current size, in CSS pixels. */
+function metricsAt(css, text) {
+  mctx.font = `${S.size}px ${css}`;
+  const m = mctx.measureText(text);
+  const adv = m.width || S.size * .5;
+  return {
+    adv,
+    left: m.actualBoundingBoxLeft == null ? 0 : -m.actualBoundingBoxLeft,
+    right: m.actualBoundingBoxRight == null ? adv : m.actualBoundingBoxRight,
+    top: m.actualBoundingBoxAscent == null ? S.size * .7 : m.actualBoundingBoxAscent,
+    bottom: m.actualBoundingBoxDescent == null ? 0 : -m.actualBoundingBoxDescent,
+  };
 }
 
 /* ---------- string construction ----------
@@ -822,6 +1021,8 @@ const stage = document.getElementById('stage');
 const art = document.getElementById('art');
 const lComm = document.getElementById('lComm');
 const lPrev = document.getElementById('lPrev');
+const mlayer = document.getElementById('mlayer');
+const mscene = document.getElementById('mscene');
 const measure = document.createElement('canvas').getContext('2d');
 
 /* the base sits at the layer origin: everything before it has zero advance */
@@ -832,9 +1033,559 @@ function placeArt() {
   art.style.top = Math.round(stage.clientHeight * 0.60 - S.size * 0.9 + S.pan.y) + 'px';
 }
 
+const f2 = n => Math.round(n * 100) / 100;
+const keyOf = e => e.cp.toString(16).toUpperCase().padStart(4, '0');
+
+function updateMultiOrigin() {
+  if (!S.multi) return;
+  const ox = stage.clientWidth / 2 - S.multi.m.adv / 2 + S.pan.x;
+  const oy = stage.clientHeight * 0.60 + S.pan.y;
+  S.multi.origin = { x: ox, y: oy };
+  mscene.setAttribute('transform', `translate(${f2(ox)},${f2(oy)})`);
+}
+
+function relayout() {
+  if (S.mode === 'multi') updateMultiOrigin();
+  else placeArt();
+}
+
+/* The ink box of a mark in the face that will actually draw it. The dataset's
+   bbox belongs to the source face; a different face may draw the same mark
+   wider, taller or with another side bearing, and stacking by the dataset
+   numbers would then collide or float. Measuring the real glyph keeps the
+   compositor honest. */
+function markMetrics(e) {
+  const s = S.size / 1000;
+  const face = markFace(e);
+  if (face) {
+    mctx.font = `${S.size}px ${face.css}`;
+    const m = mctx.measureText(ch(keyOf(e)));
+    const left = -m.actualBoundingBoxLeft;
+    const right = m.actualBoundingBoxRight;
+    const bottom = -m.actualBoundingBoxDescent;
+    const top = m.actualBoundingBoxAscent;
+    if (right > left && top > bottom) {
+      return { face, w: right - left, h: top - bottom, left, bottom };
+    }
+  }
+  return { face, w: (e.bbox[2] - e.bbox[0]) * s, h: (e.bbox[3] - e.bbox[1]) * s,
+           left: e.bbox[0] * s, bottom: e.bbox[1] * s };
+}
+
+/* One mark, placed so its ink box lands at (ix, iy): ix from the pen, iy the
+   ink bottom above the baseline. Text and vector share the same maths, so a
+   mark with no font sits exactly where the font version would have. */
+function markNode(e, ix, iy, color, mm) {
+  const s = S.size / 1000;
+  mm = mm || markMetrics(e);
+  const x = ix - mm.left;
+  const y = -iy + mm.bottom;
+  if (mm.face) {
+    return `<text x="${f2(x)}" y="${f2(y)}" font-family="${mm.face.css}" font-size="${S.size}" fill="${color}">${esc(ch(keyOf(e)))}</text>`;
+  }
+  return `<g transform="translate(${f2(x)},${f2(y)}) scale(${f2(s)},${f2(-s)})">` +
+    `<path d="${e.path}" fill="${color}" fill-rule="evenodd"/></g>`;
+}
+
+/* Left-hand marks sit beside the letter, centred on its ink — the zone is a
+   horizontal choice, so the mark's own above/below band should not push it to
+   a corner. */
+function sideY(e, bm, h) {
+  return (bm.top + bm.bottom) / 2 - h / 2;
+}
+
+/* A spacing mark must follow a base or the shaper draws a dotted circle in
+   front of it. In mono mode it follows the real base in the same run; here it
+   follows a copy of the base that is clipped away. The run is shifted so the
+   base's advance ends exactly at the pen, which keeps the mark in the same
+   place the base's own face would have put it. */
+function spacingAdvance(e) {
+  const f = markFace(e);
+  const fallback = Math.max(e.advance, e.cell[0], 0) * S.size / 1000;
+  if (!f) return fallback;
+  const baseAdv = metricsAt(f.css, S.base).adv;
+  const runAdv = metricsAt(f.css, S.base + ch(keyOf(e))).adv;
+  const d = runAdv - baseAdv;
+  return d > 0 ? d : fallback;
+}
+
+function spacingNode(e, pen, color, id, defs) {
+  const f = markFace(e);
+  if (!f) return markNode(e, pen + e.bbox[0] * S.size / 1000, e.bbox[1] * S.size / 1000, color);
+  const mb = metricsAt(f.css, S.base);
+  const runX = pen - mb.adv;
+  /* cut at the base's ink right edge, not its advance: a stem that overhangs
+     the advance would otherwise peek out beside the mark */
+  const cut = Math.max(pen, runX + mb.right) + Math.max(1, S.size * .006);
+  const cid = 'rc' + id;
+  defs.push(`<clipPath id="${cid}" clipPathUnits="userSpaceOnUse">` +
+    `<rect x="${f2(cut)}" y="${f2(-S.size * 2.2)}" width="${f2(S.size * 30)}" height="${f2(S.size * 4.4)}"/></clipPath>`);
+  return `<g clip-path="url(#${cid})">` +
+    `<text x="${f2(runX)}" y="0" font-family="${f.css}" font-size="${S.size}" fill="${color}">` +
+    `${esc(S.base)}${esc(ch(keyOf(e)))}</text></g>`;
+}
+
+/* ---------- physics: gravity, collisions, elastic tether ----------
+   Every mark keeps a *home* position — where the compositor put it. Physics
+   never moves the home; it only moves the mark away from it, and a tether
+   pulls it back. The tether stiffens with distance, so gravity can stretch it
+   but can never detach it: displacement saturates instead of growing forever.
+   Nothing here touches the text output — it is a view of the same string. */
+const PH = {
+  gravity: 0,        // 0..1, driven by the pull slider
+  collide: false,
+  rot: 'none',       // none | elastic | free
+  hammer: { on: false, speed: 140, angle: 0 },
+  bodies: [],
+  raf: 0,
+  drag: null,
+  last: 0,
+};
+
+const physOn = () => PH.gravity > 0 || PH.collide || PH.rot !== 'none' || PH.hammer.on;
+
+const hammerRadius = () => S.size * 1.7;
+const hammerHead = () => S.size * 0.11;
+
+/* rebuild bodies from the compositor's fresh layout, keeping any displacement
+   already in flight so adding a mark does not teleport the others.
+   Geometry comes from getBBox(): the compositor's iy is "ink bottom above the
+   baseline", which is easy to get wrong by hand, and getBBox is exact. */
+const SVGNS = 'http://www.w3.org/2000/svg';
+
+function physBuild(specs) {
+  const old = PH.bodies;
+  const els = mscene.querySelectorAll('.pm');
+  PH.bodies = specs.map((s, i) => {
+    const o = old[i];
+    const el = els[i] || null;
+    let bb = { x: 0, y: 0, width: 10, height: 10 };
+    if (s.box) {
+      /* spacing marks are drawn as a clipped base+mark run, so getBBox would
+         return the whole run including the hidden base. The caller measured
+         the visible ink instead. */
+      bb = { x: s.box.x, y: s.box.y, width: s.box.w, height: s.box.h };
+    } else if (el) {
+      try { bb = el.getBBox(); } catch (_) {}
+    }
+    /* a thin accent only answers hits on its own ink, so give it an invisible
+       box to grab; added after measuring so it never inflates the bbox */
+    if (el) {
+      const r = document.createElementNS(SVGNS, 'rect');
+      r.setAttribute('x', f2(bb.x - 3));
+      r.setAttribute('y', f2(bb.y - 3));
+      r.setAttribute('width', f2(bb.width + 6));
+      r.setAttribute('height', f2(bb.height + 6));
+      r.setAttribute('fill', 'transparent');
+      r.setAttribute('pointer-events', 'all');
+      el.insertBefore(r, el.firstChild);
+    }
+    return {
+      key: s.key,
+      hx: bb.x, hy: bb.y, w: Math.max(2, bb.width), h: Math.max(2, bb.height),
+      idx: i, el,
+      ox: o ? o.ox : 0, oy: o ? o.oy : 0,
+      vx: o ? o.vx : 0, vy: o ? o.vy : 0,
+      rot: o ? o.rot : 0, vr: o ? o.vr : 0,
+      L: Math.max(22, S.size * 0.30),
+    };
+  });
+  physApply();
+  if (physOn()) kick();
+}
+
+function physApply() {
+  for (const b of PH.bodies) {
+    if (!b.el) continue;
+    if (!b.ox && !b.oy && !b.rot) { b.el.removeAttribute('transform'); continue; }
+    /* rotate about the home centre: the wrapper is translated afterwards, so
+       the pivot must be expressed in untranslated coordinates */
+    const cx = b.hx + b.w / 2, cy = b.hy + b.h / 2;
+    b.el.setAttribute('transform',
+      `translate(${f2(b.ox)},${f2(b.oy)}) rotate(${f2(b.rot * 180 / Math.PI)},${f2(cx)},${f2(cy)})`);
+  }
+}
+
+function physCollide() {
+  const B = PH.bodies;
+  for (const b of B) b.touch = false;
+  for (let i = 0; i < B.length; i++) {
+    const a = B[i];
+    const held_a = PH.drag && PH.drag.idx === i;
+    for (let j = i + 1; j < B.length; j++) {
+      const b = B[j];
+      const held_b = PH.drag && PH.drag.idx === j;
+      const ax = a.hx + a.ox, ay = a.hy + a.oy;
+      const bx = b.hx + b.ox, by = b.hy + b.oy;
+      const px = Math.min(ax + a.w, bx + b.w) - Math.max(ax, bx);
+      const py = Math.min(ay + a.h, by + b.h) - Math.max(ay, by);
+      if (px <= 0 || py <= 0) continue;
+
+      a.touch = true; b.touch = true;
+      /* Separate along the axis of least penetration, half to each unless one
+         is being held (then the held one wins and the other is shoved).
+         Direction comes from the HOME centres, never the live ones: using live
+         centres lets a deep overlap push the pair straight through each other,
+         after which they are stuck swapped and the tether can never win.
+         Position only — adding velocity here pumps energy in every frame. */
+      const wa = held_b ? 1 : held_a ? 0 : .5;
+      const wb = 1 - wa;
+      const cap = 10;                     // px per frame, keeps it stable
+      if (px < py) {
+        const dir = (a.hx + a.w / 2) < (b.hx + b.w / 2) ? -1 : 1;
+        const c = Math.min(px, cap);
+        a.ox += dir * c * wa; b.ox -= dir * c * wb;
+      } else {
+        const dir = (a.hy + a.h / 2) < (b.hy + b.h / 2) ? -1 : 1;
+        const c = Math.min(py, cap);
+        a.oy += dir * c * wa; b.oy -= dir * c * wb;
+      }
+
+      /* one burst at the moment contact begins, not every frame */
+      const impact = Math.min(px, py);
+      if (!a.contact) {
+        a.vx += (Math.random() - .5) * impact * .55;
+        a.vy += (Math.random() - .5) * impact * .55;
+        if (PH.rot !== 'none') a.vr += (Math.random() - .5) * .55;
+      }
+      if (!b.contact) {
+        b.vx += (Math.random() - .5) * impact * .55;
+        b.vy += (Math.random() - .5) * impact * .55;
+        if (PH.rot !== 'none') b.vr += (Math.random() - .5) * .55;
+      }
+    }
+  }
+  for (const b of B) {
+    if (b.touch) { b.vx *= .72; b.vy *= .72; b.vr *= .80; }  // contact friction
+    b.contact = b.touch;
+  }
+}
+
+/* The tether has a maximum stretch. Without it the stiffness k ∝ d² makes the
+   explicit integrator blow up: pull a mark 1400 px away and a few frames later
+   the position is NaN, after which the loop can never be "at rest" and spins
+   forever. Capping the stretch is also what a real elastic band does — it stops
+   giving, it does not detach. */
+const maxPull = () => S.size * 3.0;
+
+function clampPull(b) {
+  const lim = maxPull();
+  const d = Math.hypot(b.ox, b.oy);
+  if (d <= lim) return;
+  b.ox *= lim / d;
+  b.oy *= lim / d;
+  const ux = b.ox / lim, uy = b.oy / lim;
+  const vn = b.vx * ux + b.vy * uy;
+  if (vn > 0) { b.vx -= vn * ux; b.vy -= vn * uy; }   // kill outward speed
+}
+
+function physStep() {
+  const B = PH.bodies;
+  const g = PH.gravity * S.size * 0.075;
+  for (const b of B) {
+    b.px = b.ox; b.py = b.oy; b.pr = b.rot;
+    const held = PH.drag && PH.drag.idx === b.idx;
+    if (!held) {
+      const d = Math.hypot(b.ox, b.oy);
+      /* capped so k·dt² stays well inside the explicit-Euler stability limit */
+      const k = Math.min(0.020 * (1 + (d / b.L) ** 2), 1.2);
+      b.vx -= b.ox * k;
+      b.vy -= b.oy * k;
+      b.vy += g;
+      b.vx *= 0.90;
+      b.vy *= 0.90;
+
+      /* a speed cap stops a long pull from tunnelling through the stack */
+      const vmax = S.size * 0.8;
+      const vm = Math.hypot(b.vx, b.vy);
+      if (vm > vmax) { b.vx *= vmax / vm; b.vy *= vmax / vm; }
+
+      b.ox += b.vx;
+      b.oy += b.vy;
+      clampPull(b);
+    }
+    if (!isFinite(b.ox) || !isFinite(b.oy) || !isFinite(b.vx) || !isFinite(b.vy)) {
+      b.ox = b.oy = b.vx = b.vy = 0;          // last-resort guard
+    }
+    if (PH.rot === 'none') { b.rot = 0; b.vr = 0; continue; }
+    if (PH.rot === 'elastic') b.vr -= b.rot * 0.06;
+    else b.vr += b.vx * 0.0025;                 // free: sideways motion spins it
+    b.vr *= PH.rot === 'elastic' ? 0.90 : 0.975;
+    b.rot += b.vr;
+    if (!isFinite(b.rot) || !isFinite(b.vr)) { b.rot = 0; b.vr = 0; }
+  }
+  if (PH.collide) physCollide();
+  if (PH.hammer.on) physHammer(1 / 60);
+  physApply();
+}
+
+/* "at rest" means nothing moved since the last frame, not "back at home":
+   gravity holds a permanent offset, and that offset is a resting state too */
+/* a spinning arm sweeps through the stack. Collision is against the whole arm,
+   not just its tip — otherwise an arm long enough to reach past the letter
+   orbits outside every mark and hits nothing. */
+function physHammer(dt) {
+  const H = PH.hammer;
+  H.angle = (H.angle + H.speed * dt) % 360;
+  const a = H.angle * Math.PI / 180;
+  const R = hammerRadius(), hr = hammerHead();
+  const ex = R * Math.sin(a), ey = -R * Math.cos(a);
+  const sign = H.speed >= 0 ? 1 : -1;
+  const pow = Math.min(1, Math.abs(H.speed) / 140);
+  const vmax = S.size * 0.8;
+  for (const b of PH.bodies) {
+    const bx = b.hx + b.ox, by = b.hy + b.oy;
+    const cx = bx + b.w / 2, cy = by + b.h / 2;
+    /* nearest point on the arm segment to the mark's centre */
+    const t = Math.max(0, Math.min(1, (cx * ex + cy * ey) / (R * R)));
+    const px = t * ex, py = t * ey;
+    const qx = Math.max(bx, Math.min(px, bx + b.w));
+    const qy = Math.max(by, Math.min(py, by + b.h));
+    let dx = qx - px, dy = qy - py;
+    let d = Math.hypot(dx, dy);
+    if (d >= hr) continue;
+    if (d < .001) { dx = -py || 1; dy = px; d = Math.hypot(dx, dy) || 1; }
+    const nx = dx / d, ny = dy / d;
+    /* tangential direction at the contact point makes the mark swirl */
+    const tx = -py / (R || 1), ty = px / (R || 1);
+    b.vx += nx * pow * 7 + sign * tx * pow * 9;
+    b.vy += ny * pow * 7 + sign * ty * pow * 9;
+    if (PH.rot !== 'none') b.vr += sign * pow * .18;
+    const vm = Math.hypot(b.vx, b.vy);
+    if (vm > vmax) { b.vx *= vmax / vm; b.vy *= vmax / vm; }
+  }
+  const el = mscene.querySelector('#hammer');
+  if (el) el.setAttribute('transform', `rotate(${f2(H.angle)},0,0)`);
+}
+
+function physAtRest() {
+  if (PH.hammer.on) return false;            // the arm never stops moving
+  return PH.bodies.every(b =>
+    Math.abs(b.ox - (b.px ?? 0)) < .15 &&
+    Math.abs(b.oy - (b.py ?? 0)) < .15 &&
+    Math.abs(b.rot - (b.pr ?? 0)) < .003);
+}
+
+function physLoop(t) {
+  if (t - PH.last < 11) { PH.raf = requestAnimationFrame(physLoop); return; }
+  PH.last = t;
+  physStep();
+  PH.settle = physAtRest() ? (PH.settle || 0) + 1 : 0;
+  /* the oscillator is underdamped and keeps a tiny limit cycle, so require a
+     run of still frames rather than a single one before parking the loop */
+  if (!PH.drag && PH.settle > 18) { PH.raf = 0; return; }
+  PH.raf = requestAnimationFrame(physLoop);
+}
+
+function kick() {
+  if (!PH.raf) { PH.last = 0; PH.raf = requestAnimationFrame(physLoop); }
+}
+
+/* dragging a mark stretches its tether; releasing lets it snap back */
+mscene.addEventListener('pointerdown', ev => {
+  if (!physOn()) return;
+  const g = ev.target.closest && ev.target.closest('.pm');
+  if (!g) return;
+  const i = +g.dataset.i;
+  const b = PH.bodies[i];
+  if (!b) return;
+  ev.stopPropagation();
+  ev.preventDefault();
+  /* remember where on the mark it was grabbed: an off-centre pull should spin
+     it, like tugging an elastic band by one end */
+  const r = g.getBoundingClientRect();
+  PH.drag = { idx: i, x0: ev.clientX, y0: ev.clientY, ox0: b.ox, oy0: b.oy,
+              cx: r.x + r.width / 2, cy: r.y + r.height / 2,
+              el: g, pid: ev.pointerId };
+  try { g.setPointerCapture(ev.pointerId); } catch (_) {}
+  kick();
+});
+
+mscene.addEventListener('pointermove', ev => {
+  if (!PH.drag) return;
+  const b = PH.bodies[PH.drag.idx];
+  if (!b) return;
+  ev.stopPropagation();
+  let nx = PH.drag.ox0 + (ev.clientX - PH.drag.x0);
+  let ny = PH.drag.oy0 + (ev.clientY - PH.drag.y0);
+  /* the band runs out before the pointer does: past max stretch the mark stops
+     following, which is also what keeps the solver in its stable range */
+  const lim = maxPull();
+  const dd = Math.hypot(nx, ny);
+  if (dd > lim) { nx *= lim / dd; ny *= lim / dd; }
+  const dvx = (nx - b.ox) * .45, dvy = (ny - b.oy) * .45;
+  b.vx = dvx;
+  b.vy = dvy;
+  b.ox = nx; b.oy = ny;
+  if (PH.rot !== 'none') {
+    const rx = ev.clientX - PH.drag.cx, ry = ev.clientY - PH.drag.cy;
+    b.vr += (rx * dvy - ry * dvx) * .0005;      // 2D cross product = torque
+    b.vr = Math.max(-.35, Math.min(.35, b.vr)); // a jiggle, not a windmill
+  }
+  physApply();
+  kick();
+});
+
+function endPhysDrag(ev) {
+  if (!PH.drag) return;
+  /* release on the element that actually captured, or the capture leaks and
+     the stage stops receiving pointerdown */
+  try {
+    const el = PH.drag.el;
+    if (el && el.releasePointerCapture) el.releasePointerCapture(PH.drag.pid);
+  } catch (_) {}
+  PH.drag = null;
+  kick();
+}
+mscene.addEventListener('pointerup', endPhysDrag);
+mscene.addEventListener('pointercancel', endPhysDrag);
+/* a release outside the window never reaches mscene, and the element would keep
+   pointer capture — which retargets every later pointerdown and kills panning */
+window.addEventListener('pointerup', endPhysDrag);
+window.addEventListener('pointercancel', endPhysDrag);
+window.addEventListener('blur', () => { if (PH.drag) endPhysDrag(null); });
+
+/* ---------- multi-font compositor ----------
+   The base keeps one face. Every mark is drawn on its own, in a face that has
+   it, at the position the dataset measured. Marks in the same band are pushed
+   apart by their ink height, which is the fix for the mono-mode collision:
+   two marks at one spot no longer land on top of each other or turn into a
+   .notdef box — they stack. */
+function renderMulti() {
+  const face = baseFace();
+  const bm = metricsAt(face.css, S.base);
+  const s = S.size / 1000;
+  const gap = Math.max(5, S.size * .018);
+  const cx = (bm.left + bm.right) / 2;
+  const nodes = [];
+  const defs = [];
+  const specs = [];
+  /* centre the real ink where the source face's ink sat over the reference
+     base, so a substitute face keeps the mark over the same part of the base */
+  const placeX = (e, mm) => cx +
+    (e.anchor[0] + (e.bbox[2] - e.bbox[0]) / 2 - e.base_advance / 2) * s - mm.w / 2;
+
+  /* every drawn mark becomes a physics body; the wrapper carries the
+     displacement so the inner node stays exactly where markNode put it.
+     Geometry is measured later, in physBuild. */
+  const put = (e, ix, iy, mm, box, node) => {
+    const i = specs.length;
+    specs.push({ key: keyOf(e), box: box || null });
+    nodes.push(`<g class="pm" data-i="${i}">${node || markNode(e, ix, iy, '#14181f', mm)}</g>`);
+  };
+
+  nodes.push(`<text x="0" y="0" font-family="${face.css}" font-size="${S.size}" fill="#14181f">${esc(S.base)}</text>`);
+
+  /* Pile mode puts every nonspacing mark at the same home. That is how the
+     dataset's Mn marks actually behave without auto-stacking — and it gives
+     collision something to burst apart. Spacing marks (Mc) still advance. */
+  let above = bm.top + gap, pileAbove = null;
+  for (const k of S.marks.attached) {
+    const e = ALL[k];
+    if (!e || !e.path || e.band === 'below') continue;
+    const mm = markMetrics(e);
+    if (S.pile) {
+      if (pileAbove === null) pileAbove = above;
+      put(e, placeX(e, mm), pileAbove, mm);
+    } else {
+      put(e, placeX(e, mm), above, mm);
+      above += mm.h + gap;
+    }
+  }
+
+  let below = bm.bottom - gap, pileBelow = null;
+  for (const k of S.marks.attached) {
+    const e = ALL[k];
+    if (!e || !e.path || e.band !== 'below') continue;
+    const mm = markMetrics(e);
+    if (S.pile) {
+      if (pileBelow === null) pileBelow = below - mm.h;
+      put(e, placeX(e, mm), pileBelow, mm);
+    } else {
+      below -= mm.h;
+      put(e, placeX(e, mm), below, mm);
+      below -= gap;
+    }
+  }
+
+  let left = bm.left - gap, pileLeft = null;
+  for (const k of S.marks.left) {
+    const e = ALL[k];
+    if (!e || !e.path) continue;
+    const mm = markMetrics(e);
+    if (S.pile) {
+      if (pileLeft === null) pileLeft = left - mm.w;
+      put(e, pileLeft, sideY(e, bm, mm.h), mm);
+    } else {
+      left -= mm.w;
+      put(e, left, sideY(e, bm, mm.h), mm);
+      left -= gap;
+    }
+  }
+
+  let right = bm.adv;
+  let ri = 0;
+  for (const k of S.marks.right) {
+    const e = ALL[k];
+    if (!e || !e.path) continue;
+    const mm = markMetrics(e);
+    const adv = spacingAdvance(e);
+    /* spacing marks are physical too — they used to be the one side that
+       ignored gravity. Their ink is the advance-wide slot starting at the pen. */
+    put(e, 0, 0, mm,
+        { x: right, y: -(mm.bottom + mm.h), w: Math.max(adv, mm.w), h: mm.h },
+        spacingNode(e, right, '#14181f', ri++, defs));
+    right += adv;
+  }
+
+  const cand = (S.sel >= 0 && S.items[S.sel] && !S.items[S.sel].head) ? S.items[S.sel] : null;
+  if (cand && cand.e && cand.e.path) {
+    const e = cand.e;
+    const mm = markMetrics(e);
+    let gx, gy;
+    if (S.zone === 'above') {
+      gx = placeX(e, mm);
+      gy = above;
+    } else if (S.zone === 'below') {
+      gx = placeX(e, mm);
+      gy = below - mm.h;
+    } else if (S.zone === 'left') {
+      gx = left - mm.w;
+      gy = sideY(e, bm, mm.h);
+    } else {
+      const g = spacingNode(e, right, '#4a5568', 'g', defs);
+      nodes.push(`<g opacity=".55">${g}</g>`);
+      gx = null;
+    }
+    if (gx !== null) nodes.push(`<g opacity=".55">${markNode(e, gx, gy, '#4a5568', mm)}</g>`);
+  }
+
+  const R = hammerRadius();
+  mscene.innerHTML = (defs.length ? `<defs>${defs.join('')}</defs>` : '') +
+    `<g id="mdraw">${nodes.join('')}</g>` +
+    `<g id="hammer" style="display:${PH.hammer.on ? '' : 'none'}">` +
+      `<line x1="0" y1="0" x2="0" y2="${f2(-R)}" stroke="#d97706" stroke-width="5" opacity=".5"/>` +
+      `<circle cx="0" cy="${f2(-R)}" r="${f2(hammerHead())}" fill="#d97706" opacity=".9"/>` +
+    `</g>`;
+  S.multi = { face, m: bm };
+  updateMultiOrigin();
+  physBuild(specs);
+}
+
 function render() {
+  if (S.mode === 'multi') {
+    renderMulti();
+    markZone(S.zone);
+    syncFooter();
+    updateHint();
+    return;
+  }
+
   const cps = [S.base, ...[...S.marks.left, ...S.marks.attached, ...S.marks.right].map(ch)];
-  S.stack = stackFor(cps);
+  const info = stackInfo(cps);
+  const forced = S.baseFont ? FONT_INDEX.get(S.baseFont) : undefined;
+  S.monoPrimary = forced !== undefined ? forced : info.primary;
+  S.stack = info.css;
   const candEntry = (S.sel >= 0 && S.items[S.sel] && !S.items[S.sel].head)
     ? S.items[S.sel].e : null;
   const bi = candEntry ? blockFont(candEntry.block) : null;
@@ -860,16 +1611,29 @@ function render() {
 /* The four sides are signalled by the cursor and by the ghost itself; painted
    guides would sit exactly where a mark is about to appear. */
 function markZone(z) {
+  const idle = S.build ? 'crosshair' : 'default';
   stage.style.cursor = z === 'left' ? 'w-resize'
     : z === 'right' ? 'e-resize'
     : z === 'above' ? 'n-resize'
     : z === 'below' ? 's-resize'
-    : 'crosshair';
+    : idle;
 }
 
 /* the ink box of the base glyph, not its line box — the bars should hug the
    letter, not the leading */
 function baseRect() {
+  if (S.mode === 'multi') {
+    if (!S.multi) return null;
+    const { m, origin } = S.multi;
+    /* origin is stage-relative; the hit test works in client coordinates */
+    const o = stage.getBoundingClientRect();
+    return {
+      left: o.left + origin.x + m.left,
+      top: o.top + origin.y - m.top,
+      width: Math.max(1, m.right - m.left),
+      height: Math.max(1, m.top - m.bottom),
+    };
+  }
   const node = lComm.firstChild;
   if (!node) return null;
   const L = S.marks.left.map(ch).join('');
@@ -950,7 +1714,7 @@ function buildItems(zone) {
   };
   push('universal · normal text font', universal, false);
   push('block-specific · needs a script font', block, false);
-  push('no font here · invisible', none, true);
+  push(S.mode === 'multi' ? 'no font · drawn as vector' : 'no font here · invisible', none, true);
   return items;
 }
 
@@ -967,6 +1731,29 @@ const pspacer = document.getElementById('pspacer');
    letter's own box, so a tall stack or a wide spacing mark never ends up under
    the panel. */
 function inkExtent() {
+  if (S.mode === 'multi') {
+    if (!S.multi) return null;
+    /* Measure the real drawn boxes, not #mdraw.getBBox(): a spacing mark is
+       rendered as a clipped base+mark run, so its bbox includes the hidden base
+       and is far wider than the visible ink. That inflated extent used to shove
+       the list off-screen and make it flip to the other side. */
+    const st = stage.getBoundingClientRect();
+    const o = S.multi.origin;
+    const br = baseRect();
+    let L = br ? br.left : Infinity, R = br ? br.left + br.width : -Infinity;
+    let T = br ? br.top : Infinity, B = br ? br.top + br.height : -Infinity;
+    const add = (x, y, w, h) => {
+      L = Math.min(L, x); R = Math.max(R, x + w);
+      T = Math.min(T, y); B = Math.max(B, y + h);
+    };
+    for (const b of PH.bodies) {
+      add(st.left + o.x + b.hx + b.ox, st.top + o.y + b.hy + b.oy, b.w, b.h);
+    }
+    /* the ghost is deliberately excluded: it changes on every scroll step and
+       would make the list jump around while you browse marks */
+    if (!(R > L && B > T)) return br;
+    return { left: L, right: R, top: T, bottom: B };
+  }
   const box = lComm.getBoundingClientRect();
   if (!box.height) return null;
   measure.font = `${S.size}px ${S.stack}`;
@@ -1024,29 +1811,36 @@ function placePicker(mx, my, zone) {
   if (r0 && ex) {
     /* The letter decides the side; the painted extent decides the distance, so
        the list clears the ghost by `pad + gap` however far the tint reaches.
-       Moving outward from the cursor walks straight into the list. */
+       Moving outward from the cursor walks straight into the list. When the
+       ideal spot would run off-screen, slide the list back to the edge instead
+       of jumping to the other side of the letter. */
     const cursorRight = mx >= r0.left + r0.width / 2;
-    if (cursorRight) {
-      left = Math.max(ex.right + pad + gap, mx + 26);
-      if (left + W > innerWidth - 10) left = mx + 26;
-      if (left + W > innerWidth - 10) left = ex.left - W - pad - gap;
-    } else {
-      left = Math.min(ex.left - W - pad - gap, mx - W - 26);
-      if (left < 8) left = mx - W - 26;
-      if (left < 8) left = ex.right + pad + gap;
-    }
+    const rightStart = Math.max(ex.right + pad + gap,
+      Math.min(mx + 26, innerWidth - W - 10));
+    const leftStart = Math.min(ex.left - W - pad - gap,
+      Math.max(mx - W - 26, 8));
+    /* stay on the side the cursor chose. Flipping to the other side when the
+       stack gets wide made the panel jump across the letter every time a mark
+       was added; clamp at the viewport edge instead. */
+    left = cursorRight ? rightStart : leftStart;
     /* line the highlighted row up with the cursor, so walking into the list
        does not jump the selection to whatever happens to be under the pointer */
     top = my - selOffset();
   } else {
     left = mx + 26; top = my - 30;
   }
-  if (left < 8) left = 8;
-  if (left + W > innerWidth - 10) left = innerWidth - W - 10;
+  left = Math.max(8, Math.min(left, innerWidth - W - 10));
   if (top < 8) top = 8;
   if (top + H > innerHeight - 10) top = innerHeight - H - 10;
   picker.style.left = left + 'px';
   picker.style.top = top + 'px';
+}
+
+/* re-park the open list after anything that changes the letter's ink: adding a
+   mark, resizing, switching base. Without this the list keeps sitting where the
+   old, smaller extent used to end. */
+function reflowPicker() {
+  if (S.build && picker.classList.contains('on')) placePicker(lastX, lastY, S.zone);
 }
 
 function openPicker(mx, my, zone) {
@@ -1066,18 +1860,23 @@ function openPicker(mx, my, zone) {
   paintList();
   picker.classList.add('on');
 
-  const note = document.getElementById('pnote');
-  const nRight = S.marks.right.length;
-  if (zone === 'right' && nRight > 0) {
-    note.innerHTML = '<span class="warn">spacing marks do not stack — copy ' + (nRight + 1) +
-      ' needs its own base</span>';
-  } else {
-    note.textContent = 'scroll or \u2191\u2193 to choose';
-  }
-
+  syncPickerNote();
   markZone(zone);
   render();                       // paints the ghost first…
   placePicker(mx, my, zone);      // …then parks the list clear of it
+}
+
+function syncPickerNote() {
+  const note = document.getElementById('pnote');
+  const nRight = S.marks.right.length;
+  if (S.zone === 'right' && nRight > 0) {
+    note.innerHTML = S.mode === 'multi'
+      ? '<span>multi font queues spacing marks — each gets its own base</span>'
+      : '<span class="warn">spacing marks do not stack — copy ' + (nRight + 1) +
+        ' needs its own base</span>';
+  } else {
+    note.textContent = 'scroll or \u2191\u2193 to choose';
+  }
 }
 
 function paintList() {
@@ -1196,25 +1995,92 @@ function commit() {
   f.classList.add('on');
   setTimeout(() => f.classList.remove('on'), 30);
   render();
+  /* the letter just grew: re-park the list so it keeps clearing the new ink */
+  reflowPicker();
   updateHint();
 }
 
 /* ---------- footer ---------- */
+function allMarkKeys() {
+  return [...S.marks.left, ...S.marks.attached, ...S.marks.right];
+}
+
+/* What the current mode is actually doing, in one chip. Mono names the face
+   that carries the base and counts the marks that had to fall back; multi
+   names the base face and how many mark faces are in play. */
+function fontStat() {
+  const el = document.getElementById('fontstat');
+  const keys = allMarkKeys();
+  if (S.mode === 'multi') {
+    const faces = new Set();
+    let vec = 0;
+    for (const k of keys) {
+      const e = ALL[k];
+      if (!e) continue;
+      const f = markFace(e);
+      if (f) faces.add(f.family); else vec++;
+    }
+    const base = S.multi ? S.multi.face.family : '—';
+    const pi = S.baseFont ? FONT_INDEX.get(S.baseFont) : undefined;
+    const baseFallback = pi !== undefined && !fontHas(pi, S.base);
+    el.className = 'tag' + (baseFallback ? ' warn' : ' ok');
+    el.innerHTML = `<b>multi</b> · base ${esc(base)}` +
+      (faces.size ? ` · ${faces.size} mark face${faces.size === 1 ? '' : 's'}` : '') +
+      (vec ? ` · ${vec} vector` : '') +
+      (baseFallback ? ' · base on fallback' : '');
+    return;
+  }
+  let miss = 0;
+  if (S.monoPrimary >= 0) {
+    if (!fontHas(S.monoPrimary, S.base)) miss++;
+    for (const k of keys) if (!fontHas(S.monoPrimary, ch(k))) miss++;
+  }
+  const name = S.baseFont || (S.monoPrimary >= 0 ? FONTLIST[S.monoPrimary].family : 'auto');
+  el.className = 'tag' + (miss ? ' warn' : '');
+  el.innerHTML = `<b>mono</b> · ${esc(name)}` + (miss ? ` · ${miss} on fallback` : '');
+}
+
 function syncFooter() {
   const t = fullText();
-  document.getElementById('out').value = t;
+  const outEl = document.getElementById('out');
+  outEl.value = t;
+  /* the readout should use the same faces as the stage, or a CJK base plus a
+     Latin mark turns into tofu in the default UI font */
+  if (S.mode === 'multi' && S.multi) {
+    const faces = [S.multi.face.css];
+    for (const k of allMarkKeys()) {
+      const f = markFace(ALL[k]);
+      if (f && !faces.includes(f.css)) faces.push(f.css);
+    }
+    outEl.style.fontFamily = faces.concat(["'Gentium Plus'", 'serif']).join(',');
+  } else {
+    outEl.style.fontFamily = S.stack || '';
+  }
   const n = S.marks.left.length + S.marks.attached.length + S.marks.right.length;
   document.getElementById('count').textContent = n + (n === 1 ? ' mark' : ' marks');
   document.getElementById('cps').textContent = [...t]
     .map(c => 'U+' + c.codePointAt(0).toString(16).toUpperCase().padStart(4, '0'))
     .join(' ');
+  fontStat();
 }
 
 function updateHint() {
   const n = S.marks.left.length + S.marks.attached.length + S.marks.right.length;
   const hint = document.getElementById('hint');
+  if (!S.build) {
+    const phys = physOn() ? ' · <b>drag a mark</b> to pull its tether' : '';
+    hint.innerHTML = `<b>build mode</b> off — press <b>B</b> to add marks${phys} · <b>drag</b> the background to move`;
+    return;
+  }
   if (n === 0) {
-    hint.innerHTML = '<b>drag</b> to move · <b>double-click</b> to centre · hover a side · <b>scroll</b> to choose · <b>right-click</b> to attach · <b>?</b> for all controls';
+    hint.innerHTML = '<b>drag</b> to move · <b>double-click</b> to centre · hover a side · <b>scroll</b> to choose · <b>right-click</b> to attach · <b>B</b> leaves build mode';
+    return;
+  }
+  if (S.mode === 'multi') {
+    const above = S.marks.attached.filter(k => ALL[k] && ALL[k].band !== 'below').length;
+    const below = S.marks.attached.length - above;
+    const stacked = above > 1 || below > 1;
+    hint.innerHTML = `${n} attached · multi font${stacked ? ' · same-side marks auto-stacked' : ''} — <b>esc</b> hides the list`;
     return;
   }
   const e = S.last && ALL[S.last];
@@ -1258,11 +2124,16 @@ stage.addEventListener('pointermove', ev => {
     S.pan.x = panOrigin.x + dx;
     S.pan.y = panOrigin.y + dy;
     clampPan();
-    placeArt();
+    relayout();
     if (panHadPicker) placePicker(ev.clientX, ev.clientY, S.zone);
     lastX = ev.clientX; lastY = ev.clientY;
     return;
   }
+  /* the list only appears in build mode — a panel jumping out whenever the
+     pointer crosses the letter is tiring when you are only playing with the
+     physics. Build mode is independent of the forces, so you can keep adding
+     marks while gravity and collision are running. */
+  if (!S.build) return;
   const r = baseRect();
   const inside = r && ev.clientX > r.left - 2 && ev.clientX < r.left + r.width + 2
                    && ev.clientY > r.top - 2 && ev.clientY < r.top + r.height + 2;
@@ -1318,7 +2189,7 @@ stage.addEventListener('wheel', ev => {
 /* double-click recentres the letter */
 stage.addEventListener('dblclick', () => {
   S.pan = { x: 0, y: 0 };
-  placeArt();
+  relayout();
   if (picker.classList.contains('on')) placePicker(lastX, lastY, S.zone);
 });
 
@@ -1328,6 +2199,7 @@ stage.addEventListener('pointerleave', () => {
 
 document.addEventListener('contextmenu', ev => {
   if (!picker.classList.contains('on')) return;
+  if (ev.target && ev.target.closest && ev.target.closest('input, textarea, select')) return;
   ev.preventDefault();
   commit();
 });
@@ -1337,8 +2209,18 @@ document.addEventListener('keydown', ev => {
     picker.classList.remove('on');
     S.sel = -1;
     lPrev.textContent = '';
+    if (S.mode === 'multi') render();   // clears the SVG ghost too
     markZone(null);
     lastZone = null;
+    return;
+  }
+  /* typing in the base field must not be turned into attach/undo shortcuts */
+  if (ev.target && /^(INPUT|TEXTAREA|SELECT)$/.test(ev.target.tagName)) return;
+  if (ev.key === 'b' || ev.key === 'B') {
+    if (ev.metaKey || ev.ctrlKey || ev.altKey) return;
+    ev.preventDefault();
+    S.build = !S.build;
+    syncBuild();
     return;
   }
   if (!picker.classList.contains('on')) return;
@@ -1367,6 +2249,7 @@ function undo() {
   else if (S.marks.left.length) S.marks.left.pop();
   else return;
   render();
+  reflowPicker();
   updateHint();
 }
 
@@ -1389,50 +2272,181 @@ document.getElementById('copy').onclick = () => {
   try { ok = document.execCommand('copy'); } catch (_) {}
   if (!ok && navigator.clipboard) navigator.clipboard.writeText(inp.value).catch(() => {});
   const b = document.getElementById('copy');
-  const old = b.textContent;
-  b.textContent = 'copied';
-  setTimeout(() => { b.textContent = old; }, 1100);
+  const old = b.innerHTML;
+  b.innerHTML = '<svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m3 8.5 3 3 7-7"/></svg>copied';
+  setTimeout(() => { b.innerHTML = old; }, 1100);
 };
 
+/* ---------- base letter: presets first, custom input last ---------- */
 const baseInput = document.getElementById('base');
-baseInput.addEventListener('input', () => {
-  const v = baseInput.value;
-  let c = v;
+const presetsEl = document.getElementById('presets');
+const PRESETS = ['a', 'o', 'A', '好', 'あ', 'क', 'ع'];
+
+function firstGrapheme(v) {
+  if (!v) return '';
   if (typeof Intl !== 'undefined' && Intl.Segmenter) {
-    const seg = new Intl.Segmenter(undefined, { granularity: 'grapheme' });
-    c = [...seg.segment(v)][0]?.segment || '';
-  } else {
-    c = [...v][0] || '';
+    return [...new Intl.Segmenter(undefined, { granularity: 'grapheme' }).segment(v)][0]?.segment || '';
   }
+  return [...v][0] || '';
+}
+
+function syncPresets() {
+  for (const b of presetsEl.querySelectorAll('button')) {
+    b.classList.toggle('on', b.dataset.c === S.base);
+  }
+  baseInput.classList.toggle('on', !PRESETS.includes(S.base) && !!S.base);
+}
+
+function setBase(c, fromInput) {
   if (!c) return;
   S.base = c;
+  if (!fromInput) baseInput.value = c;
+  syncPresets();
   render();
+}
+
+/* one grapheme only; IME composition is left alone until it commits */
+let composing = false;
+function applyBaseInput() {
+  const c = firstGrapheme(baseInput.value);
+  if (!c) return;
+  if (baseInput.value !== c) baseInput.value = c;
+  setBase(c, true);
+}
+baseInput.addEventListener('compositionstart', () => { composing = true; });
+baseInput.addEventListener('compositionend', () => { composing = false; applyBaseInput(); });
+baseInput.addEventListener('input', () => { if (!composing) applyBaseInput(); });
+baseInput.addEventListener('blur', () => {
+  if (!baseInput.value) baseInput.value = S.base;   // never leave the slot blank
+  syncPresets();
+});
+
+presetsEl.innerHTML = PRESETS
+  .map(c => `<button data-c="${c}" title="base ${c}">${c}</button>`).join('');
+presetsEl.addEventListener('click', ev => {
+  const b = ev.target.closest('button');
+  if (!b) return;
+  setBase(b.dataset.c, false);
+});
+
+/* ---------- font mode ---------- */
+function setMode(m) {
+  if (m !== 'mono' && m !== 'multi') return;
+  S.mode = m;
+  art.style.display = m === 'mono' ? '' : 'none';
+  mlayer.style.display = m === 'multi' ? 'block' : 'none';
+  document.querySelectorAll('#fontmode button').forEach(b => b.classList.toggle('on', b.dataset.mode === m));
+  document.getElementById('fontlabel').textContent = m === 'multi' ? 'primary font' : 'font';
+  document.getElementById('fontauto').textContent = m === 'multi'
+    ? 'auto — best face per mark' : 'auto — best cover';
+  if (picker.classList.contains('on')) syncPickerNote();
+  if (m === 'mono') { PH.bodies = []; PH.drag = null; }
+  render();
+  syncPhys();
+}
+document.getElementById('fontmode').addEventListener('click', ev => {
+  const b = ev.target.closest('button');
+  if (b) setMode(b.dataset.mode);
 });
 
 document.getElementById('size').addEventListener('input', ev => {
   S.size = +ev.target.value;
   render();
+  reflowPicker();
 });
 document.getElementById('basefont').addEventListener('change', ev => {
   S.baseFont = ev.target.value;
   render();
+  reflowPicker();
 });
 
-const PRESETS = ['a', 'o', 'A', '好', 'あ', 'क', 'ع'];
-document.getElementById('presets').innerHTML = PRESETS
-  .map(c => `<button data-c="${c}">${c}</button>`).join('');
-document.getElementById('presets').addEventListener('click', ev => {
-  const b = ev.target.closest('button');
-  if (!b) return;
-  S.base = b.dataset.c;
-  baseInput.value = S.base;
+/* ---------- physics controls ---------- */
+const pgravBtn = document.getElementById('pgrav');
+const pcolBtn = document.getElementById('pcol');
+const gravRange = document.getElementById('grav');
+const gravGrp = document.getElementById('gravgrp');
+const rotSel = document.getElementById('rotmode');
+
+function syncPhys() {
+  const on = physOn();
+  mlayer.classList.toggle('phys', on && S.mode === 'multi');
+  pgravBtn.classList.toggle('on', PH.gravity > 0);
+  pcolBtn.classList.toggle('on', PH.collide);
+  pgravBtn.setAttribute('aria-pressed', String(PH.gravity > 0));
+  pcolBtn.setAttribute('aria-pressed', String(PH.collide));
+  gravGrp.classList.toggle('off', !(PH.gravity > 0));
+  if (on && S.mode === 'multi') kick();
+}
+
+/* build mode is orthogonal to the forces: the list and the physics can be on
+   at the same time */
+const pbuildBtn = document.getElementById('pbuild');
+
+function syncBuild() {
+  pbuildBtn.classList.toggle('on', S.build);
+  pbuildBtn.setAttribute('aria-pressed', String(S.build));
+  if (!S.build && picker.classList.contains('on')) {
+    picker.classList.remove('on');
+    S.sel = -1;
+    lPrev.textContent = '';
+    if (S.mode === 'multi') render();
+    lastZone = null;
+  }
+  markZone(null);
+  updateHint();
+}
+
+pbuildBtn.addEventListener('click', () => { S.build = !S.build; syncBuild(); });
+
+pgravBtn.addEventListener('click', () => {
+  PH.gravity = PH.gravity > 0 ? 0 : (+gravRange.value / 100);
+  syncPhys();
+});
+pcolBtn.addEventListener('click', () => { PH.collide = !PH.collide; syncPhys(); });
+gravRange.addEventListener('input', () => {
+  if (PH.gravity > 0) PH.gravity = +gravRange.value / 100;
+  gravGrp.classList.toggle('off', !(PH.gravity > 0));
+  if (PH.gravity > 0) kick();
+});
+rotSel.addEventListener('change', () => { PH.rot = rotSel.value; syncPhys(); });
+
+/* ---------- pile + spinning hammer ---------- */
+const ppileBtn = document.getElementById('ppile');
+ppileBtn.addEventListener('click', () => {
+  S.pile = !S.pile;
+  ppileBtn.classList.toggle('on', S.pile);
+  ppileBtn.setAttribute('aria-pressed', String(S.pile));
   render();
+});
+
+const phammerBtn = document.getElementById('phammer');
+const hamRange = document.getElementById('hamspeed');
+const hamGrp = document.getElementById('hamgrp');
+
+function syncHammer() {
+  phammerBtn.classList.toggle('on', PH.hammer.on);
+  phammerBtn.setAttribute('aria-pressed', String(PH.hammer.on));
+  hamGrp.classList.toggle('off', !PH.hammer.on);
+  const el = mscene.querySelector('#hammer');
+  if (el) el.style.display = PH.hammer.on ? '' : 'none';
+  syncPhys();
+  if (PH.hammer.on) kick();
+}
+phammerBtn.addEventListener('click', () => { PH.hammer.on = !PH.hammer.on; syncHammer(); });
+hamRange.addEventListener('input', () => {
+  PH.hammer.speed = +hamRange.value;
+  if (PH.hammer.on) kick();
 });
 
 window.addEventListener('resize', render);
 
 /* ---------- boot ---------- */
+art.style.display = 'none';
+mlayer.style.display = 'block';
+document.getElementById('fontlabel').textContent = 'primary font';
+syncPresets();
 render();
+syncBuild();
 updateHint();
 </script>
 </body>

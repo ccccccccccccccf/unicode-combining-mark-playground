@@ -12,28 +12,44 @@ machine, not estimated.
 
 ## Files
 
+The repository root holds **only what is served**. Everything needed to build
+lives in `src/`.
+
+**Served** (built artefacts, do not edit — they are overwritten):
+
 | file | what it is |
 |---|---|
-| `data/combining_marks.json` | the dataset (1.9 MB, the deliverable) |
-| `data/font_coverage.json` | which installed families can draw each mark |
-| `data/font_faces.css` | `@font-face` aliases (`local()` only) for those families |
-| `data/block_fonts.json` | Unicode block → embedded face from `FONTS.zip` |
-| `data/block_faces.css` | embedded faces + one CSS class per block |
-| `fonts/` | the 17 extracted block faces, for reference |
-| `combining_marks.py` | importable API: lookup, flatten, transform, SVG, CLI |
-| `svgpath.py` | shared SVG path parser (`M L H V Q C Z`, absolute + relative) |
-| `build_dataset.py` | regenerates the JSON from UCD + local fonts |
-| `build_fonts.py` | scans every installed face → coverage + CSS |
-| `build_block_fonts.py` | embeds block-named faces from `FONTS.zip` |
-| `viewer.html` | standalone browser atlas (data inlined, no server needed) |
-| `viewer_template.html` | template for the viewer |
+| `index.html` | the atlas — entry page |
 | `stage.html` | the four-sided stage: attach marks to one letter, live text |
-| `stage_template.html` | template for the stage |
 | `painter.html` | draws a sketch out of marks |
-| `build_viewer.py` | inlines JSON + coverage + CSS into all three pages |
-| `verify.py` | rebuilds precomposed letters from the dataset and diffs them |
-| `render_check.py` | contact sheet of rasterised vectors |
-| `ucd/` | `Blocks.txt`, `UnicodeData.txt` (v15.1.0) |
+| `sitemap.xml` | GitHub Pages sitemap |
+
+**Source** (edit these):
+
+| file | what it is |
+|---|---|
+| `src/templates/viewer_template.html` | → `index.html` |
+| `src/templates/stage_template.html` | → `stage.html` |
+| `src/templates/painter_template.html` | → `painter.html` |
+| `src/build_viewer.py` | inlines data + coverage + CSS into all three pages |
+| `src/data/combining_marks.json` | the dataset (1.9 MB, the deliverable) |
+| `src/data/font_coverage.json` | which installed families can draw each mark |
+| `src/data/font_faces.css` | `@font-face` aliases (`local()` only) for those families |
+| `src/data/block_fonts.json` | Unicode block → embedded face from `FONTS.zip` |
+| `src/data/block_faces.css` | embedded faces + one CSS class per block |
+| `src/fonts/` | the 17 extracted block faces, for reference |
+| `src/combining_marks.py` | importable API: lookup, flatten, transform, SVG, CLI |
+| `src/svgpath.py` | shared SVG path parser (`M L H V Q C Z`, absolute + relative) |
+| `src/build_dataset.py` | regenerates the JSON from UCD + local fonts |
+| `src/build_fonts.py` | scans every installed face → coverage + CSS |
+| `src/build_block_fonts.py` | embeds block-named faces from `FONTS.zip` |
+| `src/verify.py` | rebuilds precomposed letters from the dataset and diffs them |
+| `src/render_check.py` | contact sheet of rasterised vectors |
+| `src/test/smoke.js` | headless checks: pages load, nav agrees, physics moves every side |
+| `src/ucd/` | `Blocks.txt`, `UnicodeData.txt` (v15.1.0) |
+
+`viewer.html` no longer exists — the atlas is `index.html`, and the build no
+longer emits a second copy.
 
 ## The two types
 
@@ -259,27 +275,105 @@ invisible where it lands exactly on ink that is already attached. That is the
 honest answer — the mark really will land there — but it means an overlapping
 stack previews as no change. The row preview in the list still shows the mark.
 
-**Left-drag anywhere on the stage moves the letter; double-click recentres it.**
-The pan is clamped so the letter cannot be dragged out of view.
+### Build mode
 
-The list opens **on the side you are already on, just past the cursor**, so
-moving outward walks straight into it with the letter never in between. The
-letter decides which side; **the painted extent decides how far** — the list is
-parked `pad + gap` beyond the *ghost's* ink, not the letter's box, so a tall
-stack or a wide spacing mark can never end up under the panel. The highlighted
-row is lined up with the cursor, so entering the list does not jump the
-selection to whatever happens to be under the pointer. Crossing the letter keeps
-the current side rather than rebuilding the list half way across.
+The mark list appears **only in build mode**, off by default. Toggle it with
+the **build mode** button or press **B**. With it off, moving the cursor over
+the letter does nothing — no panel jumping out — so the stage stays out of the
+way while you play with the physics. With it on, hover a side to open the list,
+scroll to choose, right-click to attach.
 
-**The wheel changes the mark without touching the list at all** — over the stage
-it moves the highlight, over the list it scrolls as usual. It is damped to about
-**one row per 46 px of scroll**, so a trackpad flick advances a few rows instead
-of racing through the list; a discrete mouse notch still moves exactly one.
+Build mode is independent of gravity, collision and rotation: you can add marks
+while they are moving. After each attach (or a size/base change) the list is
+re-parked beside the new ink extent, so it keeps clearing the stack as it grows
+instead of staying where the old, smaller letter used to be. It stays on the
+side your cursor chose and clamps at the viewport edge rather than flipping
+across the letter. In multi mode the extent is measured from the actual drawn
+boxes — using `#mdraw.getBBox()` used to include a spacing mark's hidden base
+and the transient ghost, which inflated it and threw the list to the other side.
 
-One limitation worth knowing: the ghost is blended with `multiply`, so it is
-invisible where it lands exactly on ink that is already attached. That is the
-honest answer — the mark really will land there — but it means an overlapping
-stack previews as no change. The row preview in the list still shows the mark.
+### Pile, and why only some marks can pile
+
+Unicode splits combining marks into three general categories, and it decides
+what can stack:
+
+| cat | name | advance | what it does |
+|---|---|---|---|
+| **Mn** | nonspacing mark | 0 | sits on the base without moving the pen — **this is what piles** |
+| **Me** | enclosing mark | 0 | surrounds the base, also zero width |
+| **Mc** | spacing combining mark | > 0 | advances the pen, so it cannot share a spot |
+
+The dataset records this as `type: overlay` (Mn/Me) versus `type: spacing`
+(Mc), with `cat` holding the exact letter. In the stage, **pile** puts every
+overlay mark at one home; spacing marks still advance because that is what
+makes them spacing. Turn **collision** on after piling and the overlapped marks
+shove each other apart into a burst, then settle in the exploded arrangement.
+
+### Spinning hammer
+
+**hammer** adds an arm rotating around the letter, with a **spin** slider for
+speed (negative reverses direction). Collision is computed against the entire
+arm, not just its tip — a head-only test misses everything once the arm is long
+enough to reach past the letter. The arm shoves marks radially and tangentially;
+free rotation makes them swirl, and the elastic tethers pull them home after the
+arm passes. It parks itself when switched off.
+
+### Physics playground
+
+Three optional forces, off by default. They only move the *view* — the text
+output never changes, because a mark's home is the position the compositor
+chose and physics never writes back to it.
+
+- **gravity** + **pull** — every mark falls, but each is on an elastic tether
+  whose stiffness grows with distance (`k ∝ 1 + (d/L)²`). Displacement therefore
+  **saturates** instead of running away: at pull 20/50/100 a 190 px base gives
+  about 63/95/124 px. More pull stretches further; nothing can detach.
+  The tether also has a **hard maximum stretch** (3 em). That is not cosmetic:
+  with `k ∝ d²` an explicit integrator is only stable below `k·dt² = 4`, so a
+  1400 px pull used to blow the position up to `NaN` in a few frames, after
+  which the loop could never be "at rest" and the page locked up. Past the
+  limit the mark simply stops following the pointer — which is what a real
+  elastic band does.
+- **collision** — marks separate instead of overlapping. Separation is
+  positional only, and its direction comes from the **home** centres, not the
+  live ones: with live centres a deep overlap pushes the pair straight through
+  each other, after which they are stuck swapped and the tether can never win.
+  A burst impulse fires once when contact *begins*, not every frame — otherwise
+  the stack pumps energy and never settles.
+- **rotation** — `locked`, `elastic` (springs back to 0) or `free` (keeps
+  spinning, damped). Dragging a mark off-centre applies a torque, so pulling one
+  end spins it like an elastic band.
+
+**Drag a mark** to stretch its tether and release to snap it back; **drag the
+background** to move the whole scene. While any force is on, the hover list is
+suppressed — it would sit on top of the marks you are trying to grab — and marks
+get an invisible hit box, because a thin accent only answers clicks on its own
+ink. Turn every force off to go back to editing.
+
+The loop parks itself after ~18 still frames; gravity's resting offset counts as
+still, so an idle page costs nothing. Releasing the pointer outside the window
+still ends the drag — the release listener is on `window`, not the scene, because
+a leaked pointer capture retargets every later `pointerdown` and panning stops
+working.
+
+### Two font modes
+
+The header switches between **mono** and **multi**.
+
+- **mono** — one face for the whole string, shaped as real text. If that face
+  lacks a mark the browser falls back to another family (or a `.notdef` box),
+  and two marks on one side collide exactly as the font says they do.
+- **multi** — the base stays in the chosen *primary* face; every mark is drawn
+  in a face that actually carries it, placed from the dataset's measured anchor
+  and sized by the glyph's real ink. A chosen primary face is tried for the
+  marks first, so a universal pack covers what it can and only the rest borrow
+  another family. Marks in the same band are stacked by their measured ink
+  height, and spacing marks queue to the right with the base clipped out of
+  their run, so they never become a dotted circle or a box. If no face has a
+  mark, its vector outline is drawn instead.
+
+The switch is a preview choice, not a change to the copied text: both modes
+export the same Unicode string.
 
 The string is built in a fixed order:
 
@@ -292,20 +386,22 @@ moves anything already drawn. That is what lets the ghost layer be *the same
 string with one extra character* — no measurement, no positioning.
 
 - **right** — spacing marks (Mc). They consume horizontal room, so they land to
-  the right. A second one cannot follow the first: a spacing mark needs its own
-  base, and the shaper will insert a dotted circle. The list says so.
-- **above / below** — nonspacing marks whose band is above / below. They stack
-  through the font's `mkmk`, or overlap if the font has none.
-- **left** — any nonspacing mark, hung off a zero-width space *before* the
-  letter. The mark attaches to nothing, so it stays at its raw glyph coordinates,
-  which are to the left of the following base. Copies therefore share one anchor
-  and overlap; the left side does not stack.
+  the right. In mono a second one cannot follow the first: a spacing mark needs
+  its own base, and the shaper will insert a dotted circle. In multi each one
+  gets its own clipped base, so they queue cleanly.
+- **above / below** — nonspacing marks whose band is above / below. In mono they
+  stack through the font's `mkmk`, or overlap if the font has none. In multi
+  they are stacked by their measured ink height.
+- **left** — any nonspacing mark. In mono it hangs off a zero-width space
+  *before* the letter; the mark attaches to nothing, so copies share one anchor
+  and overlap. In multi it is composited beside the letter and queued
+  horizontally, centred on the letter's ink.
 
 Candidates are grouped by what can actually draw them: **universal** (a normal
 text font has it), **block-specific** (only a script font here has it), and
-**no font here** (invisible). A `≠` marks a mark whose script differs from the
-base's — the shaper will insert a dotted circle, which is correct but not what
-you wanted.
+**no font here** (invisible in mono, drawn as a vector in multi). A `≠` marks a
+mark whose script differs from the base's — the shaper will insert a dotted
+circle, which is correct but not what you wanted.
 
 Font choice is asked of the renderer rather than assumed: a family that lacks a
 glyph falls back to the same font a bare fallback would, so identical metrics
@@ -424,14 +520,25 @@ Limits worth knowing before you try:
 ## Rebuild
 
 ```bash
+cd src
 python3 build_dataset.py     # UCD + fonts  -> data/combining_marks.json  (~31 s)
 python3 build_fonts.py       # installed faces -> font_coverage.json + CSS (~36 s)
 python3 build_block_fonts.py # FONTS.zip -> embedded block faces + CSS
-python3 build_viewer.py      # JSON + coverage + CSS -> viewer / stage / painter
+python3 build_viewer.py      # -> ../index.html, ../stage.html, ../painter.html
 python3 verify.py            # placement check -> out/verify_overlay.png
 python3 render_check.py      # vector check    -> out/contact_sheet.png
 ```
 
-Requires `fonttools`, `uharfbuzz`, `pillow`. The screenshots in `out/_scratch/`
-were taken with `node shot.js <url> <png> <w> <h>`, which drives the system
-Chrome through `playwright-core`.
+Each script resolves `data/`, `ucd/` and `fonts/` relative to its own folder, so
+they run from anywhere; `build_viewer.py` is the only one that writes outside
+`src/`, into the served root.
+
+`node src/test/smoke.js` loads all three built pages headlessly and checks that
+they run without errors, that the nav agrees, and that gravity still moves a
+mark on every side. It needs `playwright-core`:
+
+```bash
+NODE_PATH=/path/to/node_modules node src/test/smoke.js
+```
+
+Requires `fonttools`, `uharfbuzz`, `pillow` for the Python steps.

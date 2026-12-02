@@ -2,38 +2,42 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%232b6cb0'/%3E%3Ctext x='16' y='24' font-size='23' text-anchor='middle' fill='%23ffffff'%3E%E2%97%8C%3C/text%3E%3C/svg%3E">
 <title>Unicode Combining Marks — geometry atlas</title>
 <style>
   :root{
     --bg:#f6f7f9; --panel:#ffffff; --line:#e2e5ea; --ink:#1a202c; --muted:#6b7280;
     --accent:#2b6cb0; --accent-soft:#e8f0fa; --warn:#b45309;
+    --shadow:0 1px 2px rgba(16,24,40,.05);
   }
   *{box-sizing:border-box}
   body{margin:0;background:var(--bg);color:var(--ink);
        font:14px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",sans-serif}
-  header{padding:20px 24px 14px;background:var(--panel);border-bottom:1px solid var(--line);
-         position:sticky;top:0;z-index:20}
+  header{padding:18px 24px 14px;background:var(--panel);border-bottom:1px solid var(--line);
+         position:sticky;top:0;z-index:20;box-shadow:0 1px 0 rgba(16,24,40,.02)}
   h1{margin:0 0 4px;font-size:17px;font-weight:650;letter-spacing:-.01em}
-  .pagenav{display:inline-flex;gap:4px;align-items:center;vertical-align:middle;border: 5px solid;border-color:#e0e0e0  #363636 #363636 #e0e0e0;border-radius: 0px;}
-  .pagenav a{font:inherit;font-size:20px;text-decoration:none;color:var(--muted);
-      padding:4px 9px;border:1px solid var(--line);border-radius:7px;background:#fff;white-space:nowrap}
-  .pagenav a:hover{border-color:var(--accent);color:var(--accent)}
-  .pagenav a.on{background:var(--accent);border-color:var(--accent);color:#fff}
+  .pagenav{display:inline-flex;gap:2px;align-items:center;padding:3px;background:#eef1f6;
+      border:1px solid #e4e8ee;border-radius:10px;vertical-align:middle}
+  .pagenav a{font:inherit;font-size:11.5px;font-weight:500;text-decoration:none;color:#5b6573;
+      padding:4px 11px;border-radius:7px;white-space:nowrap;transition:background .15s,color .15s,box-shadow .15s}
+  .pagenav a:hover{color:var(--accent);background:rgba(255,255,255,.65)}
+  .pagenav a.on{background:#fff;color:var(--accent);box-shadow:0 1px 3px rgba(16,24,40,.13),0 0 0 1px rgba(43,108,176,.07)}
   .sub{color:var(--muted);font-size:12.5px}
   .stats{display:flex;gap:18px;margin-top:10px;flex-wrap:wrap}
   .stat b{display:block;font-size:16px;font-variant-numeric:tabular-nums}
   .stat span{color:var(--muted);font-size:11px;text-transform:uppercase;letter-spacing:.04em}
   .controls{display:flex;gap:10px;margin-top:14px;flex-wrap:wrap;align-items:center}
-  input[type=search],select{font:inherit;font-size:13px;padding:6px 9px;border:1px solid var(--line);
-      border-radius:7px;background:#fff;color:var(--ink);outline:none}
-  input[type=search]{width:230px}
+  input[type=search],select{font:inherit;font-size:13px;padding:6px 10px;border:1px solid var(--line);
+      border-radius:8px;background:#fff;color:var(--ink);outline:none;box-shadow:var(--shadow);
+      transition:border-color .15s,box-shadow .15s}
+  input[type=search]{width:250px}
   input[type=search]:focus,select:focus{border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-soft)}
   label.chk{display:flex;align-items:center;gap:6px;font-size:13px;color:var(--muted);cursor:pointer}
   main{padding:18px 24px 80px}
   .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(132px,1fr));gap:10px}
   .card{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:8px 8px 7px;
-        cursor:pointer;transition:border-color .12s,box-shadow .12s}
-  .card:hover{border-color:var(--accent);box-shadow:0 2px 10px rgba(43,108,176,.12)}
+        cursor:pointer;transition:border-color .12s,box-shadow .12s,transform .12s}
+  .card:hover{border-color:var(--accent);box-shadow:0 3px 14px rgba(43,108,176,.13);transform:translateY(-1px)}
   .card svg{display:block;width:100%;height:88px}
   .cap{font-size:10.5px;color:var(--muted);display:flex;justify-content:space-between;
        gap:4px;margin-top:3px;font-variant-numeric:tabular-nums}
@@ -41,9 +45,21 @@
   .tag{font-size:9px;padding:0 4px;border-radius:3px;line-height:14px}
   .t-overlay{background:#e8f0fa;color:#2b6cb0}
   .t-spacing{background:#fdf0e3;color:var(--warn)}
-  .more{display:block;margin:22px auto 0;padding:9px 22px;font:inherit;font-size:13px;
-        border:1px solid var(--line);background:#fff;border-radius:8px;cursor:pointer;color:var(--ink)}
-  .more:hover{border-color:var(--accent);color:var(--accent)}
+  button{font:inherit;font-size:12.5px;font-weight:500;display:inline-flex;align-items:center;
+      justify-content:center;gap:6px;padding:6px 12px;border:1px solid var(--line);border-radius:8px;
+      background:linear-gradient(#fff,#fbfcfe);color:var(--ink);cursor:pointer;white-space:nowrap;
+      box-shadow:var(--shadow);transition:border-color .15s,box-shadow .15s,background .15s,
+      transform .08s,color .15s}
+  button:hover{border-color:#c3d4e8;color:var(--accent);box-shadow:0 2px 9px rgba(43,108,176,.11)}
+  button:active{transform:translateY(1px);box-shadow:none}
+  button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+  button.primary{background:linear-gradient(#3579bd,#2767a8);border-color:#2767a8;color:#fff;
+      box-shadow:0 1px 2px rgba(39,103,168,.28),inset 0 1px 0 rgba(255,255,255,.18)}
+  button.primary:hover{background:linear-gradient(#3d84c9,#2b6cb0);border-color:#2b6cb0;color:#fff;
+      box-shadow:0 4px 14px rgba(43,108,176,.28)}
+  button svg{display:block;flex:none}
+  .more{display:flex;margin:24px auto 0;padding:9px 24px;font-size:13px;border-radius:9px}
+  .more:hover{transform:translateY(-1px)}
   /* detail */
   .scrim{position:fixed;inset:0;background:rgba(20,25,35,.34);display:none;z-index:50;
          align-items:center;justify-content:center;padding:24px}
@@ -56,7 +72,9 @@
          border-bottom:1px solid var(--line);position:sticky;top:0;background:var(--panel)}
   .mhead h2{margin:0;font-size:15px;font-weight:620}
   .cp{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;color:var(--accent);font-size:13px}
-  .close{border:0;background:none;font-size:20px;line-height:1;cursor:pointer;color:var(--muted);padding:2px 6px}
+  .close{border:0;background:none;box-shadow:none;font-size:20px;line-height:1;cursor:pointer;
+      color:var(--muted);padding:0;width:30px;height:30px;border-radius:8px}
+  .close:hover{background:#f1f4f8;color:var(--ink);box-shadow:none;transform:none}
   .mbody{padding:16px 18px;display:grid;grid-template-columns:1fr 1fr;gap:16px}
   .big{background:#fbfcfd;border:1px solid var(--line);border-radius:10px;padding:8px}
   .big svg{width:100%;height:190px;display:block}
@@ -67,17 +85,16 @@
   .textrow input{flex:1;min-width:0;font-size:20px;padding:8px 10px;border:1px solid var(--line);
       border-radius:8px;background:#fff;color:var(--ink);outline:none;font-family:inherit}
   .textrow input:focus{border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-soft)}
-  .textrow button{border:1px solid var(--line);background:#fff;border-radius:8px;padding:0 14px;
-      cursor:pointer;font:inherit;font-size:13px;color:var(--ink)}
-  .textrow button:hover{border-color:var(--accent);color:var(--accent)}
+  .textrow button{padding:0 13px;font-size:12.5px}
   .textrow select{flex:1;min-width:0;font:inherit;font-size:12.5px;padding:7px 9px;
       border:1px solid var(--line);border-radius:8px;background:#fff;color:var(--ink);outline:none}
   .demo{margin-top:6px;border:1px solid var(--line);border-radius:10px;padding:12px;background:#fbfcfd}
   .demohead{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:10px}
-  .demohead .seg{display:flex;border:1px solid var(--line);border-radius:8px;overflow:hidden}
-  .demohead .seg button{border:0;background:#fff;padding:5px 12px;font:inherit;font-size:12.5px;
-      cursor:pointer;color:var(--muted)}
-  .demohead .seg button.on{background:var(--accent);color:#fff}
+  .demohead .seg{display:inline-flex;gap:2px;padding:3px;border:1px solid #e4e8ee;border-radius:9px;background:#eef1f6}
+  .demohead .seg button{border:0;background:transparent;box-shadow:none;padding:4px 12px;font-size:12px;
+      border-radius:6px;cursor:pointer;color:#5b6573}
+  .demohead .seg button:hover{background:rgba(255,255,255,.6);color:var(--accent);box-shadow:none;transform:none}
+  .demohead .seg button.on{background:#fff;color:var(--accent);box-shadow:0 1px 3px rgba(16,24,40,.14)}
   .demohead input[type=range]{flex:1;min-width:120px;accent-color:var(--accent)}
   .demo svg{width:100%;height:200px;display:block}
   .realrow{border-top:1px solid var(--line);margin-top:14px;padding-top:10px}
@@ -94,19 +111,22 @@
   .path{font-size:10.5px;max-height:66px;overflow:auto;background:#f7f9fb;padding:6px;border-radius:6px}
   .legend{display:flex;gap:14px;font-size:11px;color:var(--muted);margin-top:8px}
   /* ---- choose-box composer ---- */
-  #compbar{background:#fff;border-bottom:1px solid var(--line);padding:7px 18px;
+  #compbar{background:#fff;border-bottom:1px solid var(--line);padding:8px 18px;
       display:flex;align-items:center;gap:9px;flex-wrap:wrap}
-  #compbar input[type=text]{font-size:13px;padding:5px 9px;border:1px solid var(--line);
-      border-radius:7px;background:#fff;color:var(--ink);outline:none;width:190px}
+  #compbar .tag{background:#eef1f5;border-radius:5px;padding:2px 8px;color:#4a5568;font-size:10.5px}
+  #compbar input[type=text]{font-size:13px;padding:6px 9px;border:1px solid var(--line);
+      border-radius:8px;background:#fff;color:var(--ink);outline:none;width:190px;box-shadow:var(--shadow);
+      transition:border-color .15s,box-shadow .15s}
   #compbar input[type=text]:focus{border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-soft)}
-  #compbar input[readonly]{background:#f7f9fb;color:var(--muted)}
-  #compchars{display:flex;gap:3px;min-width:30px;flex-wrap:wrap}
-  #compchars span{padding:1px 6px;border:1px solid var(--line);border-radius:6px;
-      font-size:19px;line-height:1.35;cursor:pointer;background:#fff}
+  #compbar input[readonly]{background:#f7f9fb;color:var(--muted);box-shadow:none}
+  #compbar button{padding:5px 11px;font-size:12px}
+  #compchars{display:flex;gap:4px;min-width:30px;flex-wrap:wrap}
+  #compchars span{padding:1px 7px;border:1px solid var(--line);border-radius:7px;
+      font-size:19px;line-height:1.4;cursor:pointer;background:#fff;transition:border-color .12s,background .12s}
+  #compchars span:hover{border-color:#c3d4e8;background:#fbfcfe}
   #compchars span.sel{background:var(--accent-soft);border-color:var(--accent);
       box-shadow:0 0 0 2px rgba(43,108,176,.18)}
-  #compbar .tag{background:#eef1f5;border-radius:5px;padding:2px 7px;color:#4a5568}
-  #comphelp{padding:5px 18px;background:#fbfcfd;border-bottom:1px solid var(--line);
+  #comphelp{padding:6px 18px;background:#fbfcfd;border-bottom:1px solid var(--line);
       font-size:11px;color:var(--muted);line-height:1.5}
   #comphelp b{color:#4a5568;font-weight:600}
   body.choosing .card{cursor:copy}
@@ -506,11 +526,17 @@ input.bf-ethiopic{font-family:'BF16'}
 <div id="compbar">
   <span class="tag">attach to word</span>
   <input type="text" id="comptext" placeholder="type any text…" spellcheck="false" aria-label="word to attach marks to">
-  <button id="compchoose">choose box</button>
-  <button id="comprev" title="undo the last attached mark">reverse</button>
+  <button id="compchoose">
+    <svg viewBox="0 0 16 16" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="7" width="10" height="7" rx="1.5"/><path d="M5 7V5a3 3 0 0 1 6 0v2"/></svg>
+    <span id="compchooselabel">choose box</span></button>
+  <button id="comprev" title="undo the last attached mark">
+    <svg viewBox="0 0 16 16" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M6 4 3 7l3 3"/><path d="M3 7h6a4 4 0 0 1 0 8H6"/></svg>
+    reverse</button>
   <div id="compchars"></div>
   <input type="text" id="compresult" readonly placeholder="composed text" aria-label="composed text">
-  <button id="compcopy">copy</button>
+  <button id="compcopy" class="primary">
+    <svg viewBox="0 0 16 16" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="5" width="8" height="8" rx="1.5"/><path d="M11 5V3.5A1.5 1.5 0 0 0 9.5 2h-6A1.5 1.5 0 0 0 2 3.5v6A1.5 1.5 0 0 0 3.5 11H5"/></svg>
+    <span id="compcopylabel">copy</span></button>
 </div>
 <div id="comphelp">
   <b>How to use:</b> type a word → <b>choose box</b> locks it → click a letter to highlight it →
@@ -520,7 +546,9 @@ input.bf-ethiopic{font-family:'BF16'}
 
 <main>
   <div class="grid" id="grid"></div>
-  <button class="more" id="more" hidden>Load more</button>
+  <button class="more" id="more" hidden>
+    <svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="m4 6 4 4 4-4"/></svg>
+    Load more</button>
 </main>
 
 <div class="scrim" id="scrim">
@@ -758,12 +786,12 @@ chooseBtn.onclick = () => {
     compSel = 0;
     compChoose = true;
     ctext.readOnly = true;                 // "choose box": no more editing
-    chooseBtn.textContent = 'edit box';
+    document.getElementById('compchooselabel').textContent = 'edit box';
     document.body.classList.add('choosing');
   } else {
     compChoose = false;
     ctext.readOnly = false;
-    chooseBtn.textContent = 'choose box';
+    document.getElementById('compchooselabel').textContent = 'choose box';
     document.body.classList.remove('choosing');
   }
   renderComp();
@@ -779,7 +807,7 @@ document.getElementById('compcopy').onclick = () => {
   const r = document.getElementById('compresult');
   r.focus(); r.select(); r.setSelectionRange(0, 99999);
   try { document.execCommand('copy'); } catch (_) {}
-  const btn = document.getElementById('compcopy');
+  const btn = document.getElementById('compcopylabel');
   const old = btn.textContent;
   btn.textContent = 'copied';
   setTimeout(() => { btn.textContent = old; }, 1100);
@@ -895,9 +923,10 @@ function copyText(id, btn) {
   try { ok = document.execCommand('copy'); } catch (_) {}
   if (!ok && navigator.clipboard) navigator.clipboard.writeText(inp.value).catch(() => {});
   const b = document.getElementById(btn || 'copybtn');
-  const old = b.textContent;
-  b.textContent = 'Copied';
-  setTimeout(() => { b.textContent = old; }, 1200);
+  const label = b.querySelector('.copy-label') || b;
+  const old = label.textContent;
+  label.textContent = 'Copied';
+  setTimeout(() => { label.textContent = old; }, 1200);
 }
 
 function openDetail(e) {
@@ -970,11 +999,15 @@ function openDetail(e) {
         </div>
         <div class="textrow">
           <input id="txt" class="${bcls}" style="font-family:${fam}" value="${text}" spellcheck="false" aria-label="copyable text">
-          <button id="copybtn" onclick="copyText()">Copy</button>
+          <button id="copybtn" onclick="copyText()">
+            <svg viewBox="0 0 16 16" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="5" width="8" height="8" rx="1.5"/><path d="M11 5V3.5A1.5 1.5 0 0 0 9.5 2h-6A1.5 1.5 0 0 0 2 3.5v6A1.5 1.5 0 0 0 3.5 11H5"/></svg>
+            <span class="copy-label">Copy</span></button>
         </div>
         ${optText ? `<div class="textrow">
           <input id="txtopt" class="${bcls}" style="font-family:${fam}" value="${optText}" spellcheck="false" aria-label="optimal base text">
-          <button id="copyoptbtn" onclick="copyText('txtopt','copyoptbtn')">Copy</button>
+          <button id="copyoptbtn" onclick="copyText('txtopt','copyoptbtn')">
+            <svg viewBox="0 0 16 16" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="5" width="8" height="8" rx="1.5"/><path d="M11 5V3.5A1.5 1.5 0 0 0 9.5 2h-6A1.5 1.5 0 0 0 2 3.5v6A1.5 1.5 0 0 0 3.5 11H5"/></svg>
+            <span class="copy-label">Copy</span></button>
         </div>` : ''}
         <div class="sub" style="margin-top:6px">editable — select, retype, or paste elsewhere</div>
       </div>

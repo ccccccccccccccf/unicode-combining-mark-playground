@@ -2,25 +2,28 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%232b6cb0'/%3E%3Ctext x='16' y='24' font-size='23' text-anchor='middle' fill='%23ffffff'%3E%E2%97%8C%3C/text%3E%3C/svg%3E">
 <title>Mark painter — draw with Unicode combining marks</title>
 <style>
   :root{
     --bg:#f6f7f9; --panel:#fff; --line:#e2e5ea; --ink:#1a202c; --muted:#6b7280;
-    --accent:#2b6cb0; --accent-soft:#e8f0fa;
+    --accent:#2b6cb0; --accent-soft:#e8f0fa; --shadow:0 1px 2px rgba(16,24,40,.05);
   }
   *{box-sizing:border-box}
   body{margin:0;background:var(--bg);color:var(--ink);
        font:14px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif}
-  header{padding:18px 24px 12px;background:var(--panel);border-bottom:1px solid var(--line)}
-  h1{margin:0 0 4px;font-size:16px;font-weight:650}
+  header{padding:18px 24px 13px;background:var(--panel);border-bottom:1px solid var(--line)}
+  h1{margin:0 0 4px;font-size:16px;font-weight:650;letter-spacing:-.01em}
   .sub{color:var(--muted);font-size:12.5px}
-  .pagenav{display:inline-flex;gap:4px;align-items:center;vertical-align:middle}
-  .pagenav a{font:inherit;font-size:11.5px;text-decoration:none;color:var(--muted);
-      padding:4px 9px;border:1px solid var(--line);border-radius:7px;background:#fff;white-space:nowrap}
-  .pagenav a:hover{border-color:var(--accent);color:var(--accent)}
-  .pagenav a.on{background:var(--accent);border-color:var(--accent);color:#fff}
+  .pagenav{display:inline-flex;gap:2px;align-items:center;padding:3px;background:#eef1f6;
+      border:1px solid #e4e8ee;border-radius:10px;vertical-align:middle}
+  .pagenav a{font:inherit;font-size:11.5px;font-weight:500;text-decoration:none;color:#5b6573;
+      padding:4px 11px;border-radius:7px;white-space:nowrap;transition:background .15s,color .15s,box-shadow .15s}
+  .pagenav a:hover{color:var(--accent);background:rgba(255,255,255,.65)}
+  .pagenav a.on{background:#fff;color:var(--accent);box-shadow:0 1px 3px rgba(16,24,40,.13),0 0 0 1px rgba(43,108,176,.07)}
   main{padding:16px 24px 60px;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:18px;align-items:start}
-  .card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:12px;min-width:0}
+  .card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:12px;min-width:0;
+        box-shadow:0 1px 3px rgba(16,24,40,.03)}
   .card h2{margin:0 0 8px;font-size:12px;font-weight:600;text-transform:uppercase;
            letter-spacing:.05em;color:var(--muted)}
   canvas{display:block;width:100%;max-width:100%;height:auto;border:1px solid var(--line);border-radius:8px;
@@ -28,16 +31,27 @@
   .tools{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:10px}
   .tools label{font-size:12px;color:var(--muted);display:flex;align-items:center;gap:6px}
   input[type=range]{accent-color:var(--accent);width:110px}
-  select{font:inherit;font-size:12.5px;padding:5px 8px;border:1px solid var(--line);
-         border-radius:7px;background:#fff;color:var(--ink)}
-  button{font:inherit;font-size:13px;padding:7px 16px;border-radius:8px;cursor:pointer;
-         border:1px solid var(--line);background:#fff;color:var(--ink)}
-  button:hover{border-color:var(--accent);color:var(--accent)}
-  button.primary{background:var(--accent);border-color:var(--accent);color:#fff}
-  button.primary:hover{background:#245a94;color:#fff}
+  select{font:inherit;font-size:12.5px;padding:5px 9px;border:1px solid var(--line);
+         border-radius:8px;background:#fff;color:var(--ink);outline:none;box-shadow:var(--shadow);
+         transition:border-color .15s,box-shadow .15s}
+  select:focus{border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-soft)}
+  button{font:inherit;font-size:13px;font-weight:500;display:inline-flex;align-items:center;
+         justify-content:center;gap:7px;padding:7px 16px;border-radius:8px;cursor:pointer;
+         border:1px solid var(--line);background:linear-gradient(#fff,#fbfcfe);color:var(--ink);
+         box-shadow:var(--shadow);white-space:nowrap;
+         transition:border-color .15s,box-shadow .15s,background .15s,transform .08s,color .15s}
+  button:hover{border-color:#c3d4e8;color:var(--accent);box-shadow:0 2px 9px rgba(43,108,176,.11)}
+  button:active{transform:translateY(1px);box-shadow:none}
+  button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+  button.primary{background:linear-gradient(#3579bd,#2767a8);border-color:#2767a8;color:#fff;
+      box-shadow:0 1px 2px rgba(39,103,168,.28),inset 0 1px 0 rgba(255,255,255,.18)}
+  button.primary:hover{background:linear-gradient(#3d84c9,#2b6cb0);border-color:#2b6cb0;color:#fff;
+      box-shadow:0 4px 14px rgba(43,108,176,.28)}
+  button svg{display:block;flex:none}
   textarea{width:100%;height:150px;font-family:ui-monospace,Menlo,monospace;font-size:12px;
            border:1px solid var(--line);border-radius:8px;padding:8px;resize:vertical;
-           background:#fbfcfd;color:var(--ink);margin-top:10px}
+           background:#fbfcfd;color:var(--ink);margin-top:10px;outline:none}
+  textarea:focus{border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-soft)}
   .stats{display:flex;gap:16px;flex-wrap:wrap;margin-top:10px;font-size:12px;color:var(--muted)}
   .stats b{color:var(--ink);font-variant-numeric:tabular-nums}
   .art{white-space:pre;overflow:auto;margin-top:10px;padding:10px;min-height:90px;
@@ -61,7 +75,9 @@
     <canvas id="draw" width="720" height="440"></canvas>
     <div class="tools">
       <label>brush <input type="range" id="brush" min="4" max="40" value="14"></label>
-      <button id="clear">Clear</button>
+      <button id="clear">
+        <svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M3 5h10"/><path d="M6.5 5V3.5h3V5"/><path d="M5 5l.6 8.5h4.8L11 5"/></svg>
+        Clear</button>
       <span class="sub" id="hint">drag to draw</span>
     </div>
   </div>
@@ -90,18 +106,24 @@
       </label>
       <label class="sub">marks/cell <input type="range" id="budget" min="1" max="16" value="10"></label>
       <label class="sub"><input type="checkbox" id="safe" checked> only widely-displayable marks</label>
-      <button class="primary" id="go">Rebuild</button>
+      <button class="primary" id="go">
+        <svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M13.5 8a5.5 5.5 0 1 1-1.6-3.9"/><path d="M13.5 2.5V5H11"/></svg>
+        Rebuild</button>
     </div>
     <div class="stats" id="stats"></div>
     <div id="textout">
       <div class="art" id="art"></div>
       <textarea id="out" readonly spellcheck="false" placeholder="generated text appears here"></textarea>
-      <div class="row"><button id="copy">Copy text</button><span class="sub" id="copied"></span></div>
+      <div class="row"><button id="copy">
+        <svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="5" width="8" height="8" rx="1.5"/><path d="M11 5V3.5A1.5 1.5 0 0 0 9.5 2h-6A1.5 1.5 0 0 0 2 3.5v6A1.5 1.5 0 0 0 3.5 11H5"/></svg>
+        Copy text</button><span class="sub" id="copied"></span></div>
     </div>
     <div id="imageout" hidden>
       <canvas id="artcanvas" width="1440" height="880"></canvas>
       <div class="row">
-        <button id="download">Download PNG</button>
+        <button id="download">
+          <svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M8 2v8"/><path d="m5 7 3 3 3-3"/><path d="M3 13h10"/></svg>
+          Download PNG</button>
         <label class="sub">glow <input type="range" id="glow" min="8" max="90" value="42"></label>
         <span class="sub">overlap accumulates brightness</span>
       </div>
