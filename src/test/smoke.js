@@ -130,7 +130,6 @@ const PAGES = ['index.html', 'stage.html', 'painter.html'];
     PH.bodies.some(b => Math.hypot(b.ox, b.oy) > 2));
   await p.click('#phammer');
   await p.waitForTimeout(1200);
-  await p.click('#ppile');
   const piled = await p.evaluate(() => S.pile &&
     new Set(PH.bodies.map(b => Math.round(b.hy / 10))).size <= 2);
   await p.click('#pcol');
@@ -139,6 +138,67 @@ const PAGES = ['index.html', 'stage.html', 'painter.html'];
   const toyOk = swept && piled && burst;
   if (!toyOk) failed++;
   console.log(`${toyOk ? 'ok  ' : 'FAIL'} hammer+pile  sweep=${swept} piled=${piled} burst=${burst}`);
+
+  /* three draggable things, none range-limited: the hammer pivot, the base
+     letter, and a mark pulled far from its home. Reset prior toggles first. */
+  await p.evaluate(() => {
+    PH.gravity = 0; PH.collide = true; PH.hammer.on = true;
+    PH.hammer.cx = 0; PH.hammer.cy = 0;
+    S.build = false; S.pile = false;
+    S.marks.attached = []; S.marks.left = []; S.marks.right = [];
+    S.pan = { x: 0, y: 0 };
+    ['0300', '0308'].forEach(k => S.marks.attached.push(k));
+    document.getElementById('ppile').classList.remove('on');
+    render(); syncPhys(); syncHammer(); syncBuild(); relayout();
+  });
+  await p.waitForTimeout(400);
+
+  const grip = await p.evaluate(() => {
+    const r = document.getElementById('hammerGrip').getBoundingClientRect();
+    return { x: r.x + r.width / 2, y: r.y + r.height / 2 };
+  });
+  await p.mouse.move(grip.x, grip.y);
+  await p.mouse.down();
+  await p.mouse.move(grip.x + 120, grip.y - 70, { steps: 5 });
+  await p.mouse.up();
+  const pivotMoved = await p.evaluate(() =>
+    Math.abs(PH.hammer.cx - 120) < 4 && Math.abs(PH.hammer.cy + 70) < 4);
+  /* park the arm so it does not sweep the marks during the remaining drags */
+  await p.evaluate(() => { PH.hammer.on = false; syncHammer(); });
+  await p.waitForTimeout(1200);
+
+  const base = await p.evaluate(() => {
+    const r = document.querySelector('.basepiece').getBoundingClientRect();
+    return { x: r.x + r.width * .3, y: r.bottom - r.height * .18 };
+  });
+  await p.mouse.move(base.x, base.y);
+  await p.mouse.down();
+  await p.mouse.move(base.x + 820, base.y + 240, { steps: 6 });
+  await p.mouse.up();
+  const baseMoved = await p.evaluate(() => S.pan.x > 700 && S.pan.y > 180);
+
+  /* far pull: no clamp, but still stable */
+  await p.evaluate(() => { S.pan = { x: 0, y: 0 }; relayout(); });
+  await p.waitForTimeout(200);
+  const mk = await p.evaluate(() => {
+    const r = document.querySelector('.pm[data-i="0"]').getBoundingClientRect();
+    return { x: r.x + r.width / 2, y: r.y + r.height / 2 };
+  });
+  await p.mouse.move(mk.x, mk.y);
+  await p.mouse.down();
+  for (let i = 1; i <= 12; i++) {
+    await p.mouse.move(mk.x - i * 45, mk.y - i * 32);
+    await p.waitForTimeout(15);
+  }
+  const dist = await p.evaluate(() => Math.hypot(PH.bodies[0].ox, PH.bodies[0].oy));
+  await p.mouse.up();
+  await p.waitForTimeout(2600);
+  const back = await p.evaluate(() =>
+    PH.bodies.every(b => Math.hypot(b.ox, b.oy) < 2 && isFinite(b.ox)));
+  const dragsOk = pivotMoved && baseMoved && dist > 400 && back;
+  if (!dragsOk) failed++;
+  console.log(`${dragsOk ? 'ok  ' : 'FAIL'} drags  pivot=${pivotMoved} base=${baseMoved} ` +
+    `pull=${Math.round(dist)} returned=${back}`);
 
   await p.close();
   await browser.close();

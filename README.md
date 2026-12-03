@@ -304,10 +304,16 @@ what can stack:
 | **Mc** | spacing combining mark | > 0 | advances the pen, so it cannot share a spot |
 
 The dataset records this as `type: overlay` (Mn/Me) versus `type: spacing`
-(Mc), with `cat` holding the exact letter. In the stage, **pile** puts every
-overlay mark at one home; spacing marks still advance because that is what
-makes them spacing. Turn **collision** on after piling and the overlapped marks
-shove each other apart into a burst, then settle in the exploded arrangement.
+(Mc), with `cat` holding the exact letter. In the stage, **auto-pile** is **on by default**: every Mn/Me mark goes to one
+home, while spacing marks still advance because that is what makes them
+spacing. The button toggles it off if you want the auto-stacked layout back.
+Turn **collision** on with a pile and the overlapped marks shove each other
+apart into a burst, then settle in the exploded arrangement.
+
+The dotted circles you may see are **not** shaping artefacts or missing glyphs.
+They are real `Me` marks — `U+20DD COMBINING ENCLOSING CIRCLE` is literally a
+dotted circle, `U+20DE` a dashed square, `U+20E0` a slashed circle. The dataset
+records them with `band: enclosing`.
 
 ### Spinning hammer
 
@@ -317,6 +323,17 @@ arm, not just its tip — a head-only test misses everything once the arm is lon
 enough to reach past the letter. The arm shoves marks radially and tangentially;
 free rotation makes them swirl, and the elastic tethers pull them home after the
 arm passes. It parks itself when switched off.
+
+### Three things you can drag
+
+- **a mark** — with any force on, stretch its tether and release to snap home
+- **the base letter** — grab the `a` itself; the whole composition follows
+- **the hammer grip** — the orange dot at the pivot moves the rotation centre
+  independently of the arm's angle
+
+There is **no range limit** on any of them. The old pan clamp (which kept the
+letter within 70 px of the viewport edge) and the old 3 em tether clamp are
+gone. Double-click still recentres.
 
 ### Physics playground
 
@@ -328,12 +345,11 @@ chose and physics never writes back to it.
   whose stiffness grows with distance (`k ∝ 1 + (d/L)²`). Displacement therefore
   **saturates** instead of running away: at pull 20/50/100 a 190 px base gives
   about 63/95/124 px. More pull stretches further; nothing can detach.
-  The tether also has a **hard maximum stretch** (3 em). That is not cosmetic:
-  with `k ∝ d²` an explicit integrator is only stable below `k·dt² = 4`, so a
-  1400 px pull used to blow the position up to `NaN` in a few frames, after
-  which the loop could never be "at rest" and the page locked up. Past the
-  limit the mark simply stops following the pointer — which is what a real
-  elastic band does.
+  The stiffness is **capped** below the explicit-Euler stability limit
+  (`k·dt² < 4`), which is what makes an unlimited pull safe: the old unbounded
+  `k ∝ d²` blew up to `NaN` on a 1400 px pull and locked the page in a loop
+  that could never be "at rest". Velocity is capped too, so a long pull cannot
+  tunnel through the stack.
 - **collision** — marks separate instead of overlapping. Separation is
   positional only, and its direction comes from the **home** centres, not the
   live ones: with live centres a deep overlap pushes the pair straight through

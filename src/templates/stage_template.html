@@ -98,7 +98,11 @@
   #mlayer{position:absolute;inset:0;width:100%;height:100%;overflow:visible;
           pointer-events:none;z-index:1;display:none}
   #mlayer text{user-select:none;font-kerning:none}
-  #mscene{isolation:isolate}
+  #mscene{isolation:isolate;pointer-events:auto}
+  #mlayer .basepiece{pointer-events:all;cursor:move}
+  #mlayer #hammerGrip{pointer-events:all;cursor:grab}
+  #mlayer #hammerGrip:active{cursor:grabbing}
+  #mlayer #hammer{pointer-events:none}
   /* Physics playground. Marks only accept pointer events while a physics
      option is on, so normal editing keeps passing them through to the stage
      for zone detection and panning. */
@@ -223,7 +227,7 @@
       <button id="pbuild" aria-pressed="false" title="show the mark list on hover — press B">build mode</button>
     </div>
     <div class="seg" id="pileseg" role="group" aria-label="pile marks">
-      <button id="ppile" aria-pressed="false" title="pile nonspacing marks on one spot instead of auto-stacking them">pile</button>
+      <button id="ppile" class="on" aria-pressed="true" title="Mn/Me marks pile at one spot; Mc spacing marks still advance">auto-pile</button>
     </div>
     <div class="seg" id="physseg" role="group" aria-label="physics">
       <button id="pgrav" aria-pressed="false" title="gravity pulls every mark down; the elastic tether always wins at distance">gravity</button>
@@ -249,7 +253,7 @@
     <h3>Controls</h3>
     <ul>
       <li><b>Build mode</b> (<b>B</b>) turns the hover list on. With it off the stage stays calm — no panel jumps out — and you can just drag and play. It works together with gravity and collision, so marks can be added while they are moving.</li>
-      <li><b>Pile</b> puts every nonspacing mark on one spot instead of auto-stacking them. Turn <b>collision</b> on afterwards and the pile bursts apart. Spacing marks (<b>Mc</b>) still advance — only <b>Mn</b>/<b>Me</b> pile.</li>
+      <li><b>Auto-pile</b> is on by default: <b>Mn</b> and <b>Me</b> marks share one spot, while <b>Mc</b> spacing marks still advance. Toggle it off to see them auto-stacked. Turn <b>collision</b> on with a pile and it bursts apart.</li>
       <li><b>Hammer</b> spins an arm around the letter; <b>spin</b> sets its speed (negative reverses it). The arm sweeps marks aside and the elastic tethers pull them home again.</li>
       <li><b>Hover</b> a side of the letter — right, left, above or below — to choose where the mark goes.</li>
       <li><b>Scroll</b> over the stage or the list to change the grey ghost mark.</li>
@@ -260,7 +264,7 @@
       <li><b>Multi font</b> keeps the base in the chosen face and gives each mark the face that actually has it; marks sharing a side are stacked so they never collide.</li>
       <li><b>Gravity</b> pulls every mark down. The tether stiffens with distance, so the pull stretches but can never detach a mark — raise <b>pull</b> to stretch further.</li>
       <li><b>Collision</b> makes marks push each other apart instead of overlapping; a pinned stack shivers and bursts. <b>Rotation</b> can be locked, elastic or free.</li>
-      <li><b>Drag a mark</b> (with any physics option on) to stretch its tether — release to snap it back. <b>Drag the background</b> to move the whole scene.</li>
+      <li><b>Drag a mark</b> (with any physics option on) to stretch its tether, <b>drag the base letter</b> to move the whole composition, or <b>drag the orange hammer grip</b> to move the rotation centre. No range limit; <b>double-click</b> recentres.</li>
     </ul>
   </div>
     <div class="hint" id="hint">move to a side of the letter — scroll the list to change the ghost — <b>right-click</b> to attach</div>
@@ -307,7 +311,7 @@ const S = {
   stack: '',
   mode: 'multi',          // mono | multi
   build: false,           // build mode: hover opens the mark list
-  pile: false,            // pile nonspacing marks at one spot instead of stacking
+  pile: true,             // Mn/Me pile at one spot by default; Mc always advances
   size: 190,
   baseFont: '',
   pan: { x: 0, y: 0 },
@@ -770,7 +774,7 @@ const PH = {
   gravity: 0,        // 0..1, driven by the pull slider
   collide: false,
   rot: 'none',       // none | elastic | free
-  hammer: { on: false, speed: 140, angle: 0 },
+  hammer: { on: false, speed: 140, angle: 0, cx: 0, cy: 0, drag: null },
   bodies: [],
   raf: 0,
   drag: null,
@@ -896,24 +900,9 @@ function physCollide() {
   }
 }
 
-/* The tether has a maximum stretch. Without it the stiffness k ∝ d² makes the
-   explicit integrator blow up: pull a mark 1400 px away and a few frames later
-   the position is NaN, after which the loop can never be "at rest" and spins
-   forever. Capping the stretch is also what a real elastic band does — it stops
-   giving, it does not detach. */
-const maxPull = () => S.size * 3.0;
-
-function clampPull(b) {
-  const lim = maxPull();
-  const d = Math.hypot(b.ox, b.oy);
-  if (d <= lim) return;
-  b.ox *= lim / d;
-  b.oy *= lim / d;
-  const ux = b.ox / lim, uy = b.oy / lim;
-  const vn = b.vx * ux + b.vy * uy;
-  if (vn > 0) { b.vx -= vn * ux; b.vy -= vn * uy; }   // kill outward speed
-}
-
+/* The tether's stiffness is capped below the explicit-Euler stability limit,
+   so there is no position clamp: a mark can be pulled anywhere and still snap
+   home without the old NaN blow-up. */
 function physStep() {
   const B = PH.bodies;
   const g = PH.gravity * S.size * 0.075;
@@ -937,7 +926,6 @@ function physStep() {
 
       b.ox += b.vx;
       b.oy += b.vy;
-      clampPull(b);
     }
     if (!isFinite(b.ox) || !isFinite(b.oy) || !isFinite(b.vx) || !isFinite(b.vy)) {
       b.ox = b.oy = b.vx = b.vy = 0;          // last-resort guard
@@ -964,16 +952,17 @@ function physHammer(dt) {
   H.angle = (H.angle + H.speed * dt) % 360;
   const a = H.angle * Math.PI / 180;
   const R = hammerRadius(), hr = hammerHead();
-  const ex = R * Math.sin(a), ey = -R * Math.cos(a);
+  const ex = H.cx + R * Math.sin(a), ey = H.cy - R * Math.cos(a);
+  const vx = ex - H.cx, vy = ey - H.cy;
   const sign = H.speed >= 0 ? 1 : -1;
   const pow = Math.min(1, Math.abs(H.speed) / 140);
   const vmax = S.size * 0.8;
   for (const b of PH.bodies) {
     const bx = b.hx + b.ox, by = b.hy + b.oy;
-    const cx = bx + b.w / 2, cy = by + b.h / 2;
+    const mx = bx + b.w / 2, my = by + b.h / 2;
     /* nearest point on the arm segment to the mark's centre */
-    const t = Math.max(0, Math.min(1, (cx * ex + cy * ey) / (R * R)));
-    const px = t * ex, py = t * ey;
+    const t = Math.max(0, Math.min(1, ((mx - H.cx) * vx + (my - H.cy) * vy) / (R * R)));
+    const px = H.cx + t * vx, py = H.cy + t * vy;
     const qx = Math.max(bx, Math.min(px, bx + b.w));
     const qy = Math.max(by, Math.min(py, by + b.h));
     let dx = qx - px, dy = qy - py;
@@ -982,15 +971,17 @@ function physHammer(dt) {
     if (d < .001) { dx = -py || 1; dy = px; d = Math.hypot(dx, dy) || 1; }
     const nx = dx / d, ny = dy / d;
     /* tangential direction at the contact point makes the mark swirl */
-    const tx = -py / (R || 1), ty = px / (R || 1);
+    const tx = -vy / (R || 1), ty = vx / (R || 1);
     b.vx += nx * pow * 7 + sign * tx * pow * 9;
     b.vy += ny * pow * 7 + sign * ty * pow * 9;
     if (PH.rot !== 'none') b.vr += sign * pow * .18;
     const vm = Math.hypot(b.vx, b.vy);
     if (vm > vmax) { b.vx *= vmax / vm; b.vy *= vmax / vm; }
   }
-  const el = mscene.querySelector('#hammer');
-  if (el) el.setAttribute('transform', `rotate(${f2(H.angle)},0,0)`);
+  const pivot = mscene.querySelector('#hammerPivot');
+  const arm = mscene.querySelector('#hammer');
+  if (pivot) pivot.setAttribute('transform', `translate(${f2(H.cx)},${f2(H.cy)})`);
+  if (arm) arm.setAttribute('transform', `rotate(${f2(H.angle)})`);
 }
 
 function physAtRest() {
@@ -1018,6 +1009,26 @@ function kick() {
 
 /* dragging a mark stretches its tether; releasing lets it snap back */
 mscene.addEventListener('pointerdown', ev => {
+  /* the hammer's pivot has its own grip, independent of its rotation */
+  const grip = ev.target.closest && ev.target.closest('#hammerGrip');
+  if (grip && PH.hammer.on) {
+    ev.stopPropagation(); ev.preventDefault();
+    PH.hammer.drag = { x0: ev.clientX, y0: ev.clientY,
+                       cx0: PH.hammer.cx, cy0: PH.hammer.cy,
+                       el: grip, pid: ev.pointerId };
+    try { grip.setPointerCapture(ev.pointerId); } catch (_) {}
+    return;
+  }
+  /* grab the base letter and the whole composition follows */
+  const baseEl = ev.target.closest && ev.target.closest('.basepiece');
+  if (baseEl) {
+    ev.stopPropagation(); ev.preventDefault();
+    baseDrag = { x0: ev.clientX, y0: ev.clientY, px: S.pan.x, py: S.pan.y,
+                 el: baseEl, pid: ev.pointerId };
+    try { baseEl.setPointerCapture(ev.pointerId); } catch (_) {}
+    stage.style.cursor = 'grabbing';
+    return;
+  }
   if (!physOn()) return;
   const g = ev.target.closest && ev.target.closest('.pm');
   if (!g) return;
@@ -1037,17 +1048,26 @@ mscene.addEventListener('pointerdown', ev => {
 });
 
 mscene.addEventListener('pointermove', ev => {
+  if (PH.hammer.drag) {
+    PH.hammer.cx = PH.hammer.drag.cx0 + (ev.clientX - PH.hammer.drag.x0);
+    PH.hammer.cy = PH.hammer.drag.cy0 + (ev.clientY - PH.hammer.drag.y0);
+    const p = mscene.querySelector('#hammerPivot');
+    if (p) p.setAttribute('transform', `translate(${f2(PH.hammer.cx)},${f2(PH.hammer.cy)})`);
+    kick();
+    return;
+  }
+  if (baseDrag) {
+    S.pan.x = baseDrag.px + (ev.clientX - baseDrag.x0);
+    S.pan.y = baseDrag.py + (ev.clientY - baseDrag.y0);
+    relayout();
+    return;
+  }
   if (!PH.drag) return;
   const b = PH.bodies[PH.drag.idx];
   if (!b) return;
   ev.stopPropagation();
   let nx = PH.drag.ox0 + (ev.clientX - PH.drag.x0);
   let ny = PH.drag.oy0 + (ev.clientY - PH.drag.y0);
-  /* the band runs out before the pointer does: past max stretch the mark stops
-     following, which is also what keeps the solver in its stable range */
-  const lim = maxPull();
-  const dd = Math.hypot(nx, ny);
-  if (dd > lim) { nx *= lim / dd; ny *= lim / dd; }
   const dvx = (nx - b.ox) * .45, dvy = (ny - b.oy) * .45;
   b.vx = dvx;
   b.vy = dvy;
@@ -1062,6 +1082,15 @@ mscene.addEventListener('pointermove', ev => {
 });
 
 function endPhysDrag(ev) {
+  if (PH.hammer.drag) {
+    try { PH.hammer.drag.el.releasePointerCapture(PH.hammer.drag.pid); } catch (_) {}
+    PH.hammer.drag = null;
+  }
+  if (baseDrag) {
+    try { baseDrag.el.releasePointerCapture(baseDrag.pid); } catch (_) {}
+    baseDrag = null;
+    markZone(null);
+  }
   if (!PH.drag) return;
   /* release on the element that actually captured, or the capture leaks and
      the stage stops receiving pointerdown */
@@ -1109,7 +1138,7 @@ function renderMulti() {
     nodes.push(`<g class="pm" data-i="${i}">${node || markNode(e, ix, iy, '#14181f', mm)}</g>`);
   };
 
-  nodes.push(`<text x="0" y="0" font-family="${face.css}" font-size="${S.size}" fill="#14181f">${esc(S.base)}</text>`);
+  nodes.push(`<text class="basepiece" x="0" y="0" font-family="${face.css}" font-size="${S.size}" fill="#14181f">${esc(S.base)}</text>`);
 
   /* Pile mode puts every nonspacing mark at the same home. That is how the
      dataset's Mn marks actually behave without auto-stacking — and it gives
@@ -1198,9 +1227,13 @@ function renderMulti() {
   const R = hammerRadius();
   mscene.innerHTML = (defs.length ? `<defs>${defs.join('')}</defs>` : '') +
     `<g id="mdraw">${nodes.join('')}</g>` +
-    `<g id="hammer" style="display:${PH.hammer.on ? '' : 'none'}">` +
-      `<line x1="0" y1="0" x2="0" y2="${f2(-R)}" stroke="#d97706" stroke-width="5" opacity=".5"/>` +
-      `<circle cx="0" cy="${f2(-R)}" r="${f2(hammerHead())}" fill="#d97706" opacity=".9"/>` +
+    `<g id="hammerPivot" transform="translate(${f2(PH.hammer.cx)},${f2(PH.hammer.cy)})">` +
+      `<g id="hammer" transform="rotate(${f2(PH.hammer.angle)})">` +
+        `<line x1="0" y1="0" x2="0" y2="${f2(-R)}" stroke="#d97706" stroke-width="5" opacity=".5"/>` +
+        `<circle cx="0" cy="${f2(-R)}" r="${f2(hammerHead())}" fill="#d97706" opacity=".9"/>` +
+      `</g>` +
+      `<circle id="hammerGrip" cx="0" cy="0" r="${f2(Math.max(12, S.size * .09))}"` +
+        ` fill="#d97706" stroke="#fff" stroke-width="3" opacity=".95" pointer-events="all"/>` +
     `</g>`;
   S.multi = { face, m: bm };
   updateMultiOrigin();
@@ -1733,13 +1766,9 @@ let lastZone = null, lastX = 0, lastY = 0;
 
 /* ---------- pan: left-drag moves the letter ---------- */
 let panning = false, panStart = null, panOrigin = null, panMoved = 0, panHadPicker = false;
+let baseDrag = null;   /* dragging the letter itself moves the whole composition */
 
-function clampPan() {
-  const cx = stage.clientWidth / 2 + S.pan.x;
-  const cy = stage.clientHeight * 0.6 + S.pan.y;
-  S.pan.x += Math.min(Math.max(cx, 70), stage.clientWidth - 70) - cx;
-  S.pan.y += Math.min(Math.max(cy, 70), stage.clientHeight - 70) - cy;
-}
+function clampPan() { return; }   // no range limit: the scene can go anywhere
 
 stage.addEventListener('pointerdown', ev => {
   if (ev.button !== 0) return;              // left button only; right-click attaches
@@ -2062,7 +2091,7 @@ function syncHammer() {
   phammerBtn.classList.toggle('on', PH.hammer.on);
   phammerBtn.setAttribute('aria-pressed', String(PH.hammer.on));
   hamGrp.classList.toggle('off', !PH.hammer.on);
-  const el = mscene.querySelector('#hammer');
+  const el = mscene.querySelector('#hammerPivot');
   if (el) el.style.display = PH.hammer.on ? '' : 'none';
   syncPhys();
   if (PH.hammer.on) kick();
